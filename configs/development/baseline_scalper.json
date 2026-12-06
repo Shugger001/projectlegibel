@@ -1,0 +1,16 @@
+{
+  "allowed_symbols": ["EURUSD"],
+  "allowed_timeframes": ["M1", "M5"],
+  "fast_period": 9,
+  "slow_period": 21,
+  "atr_period": 14,
+  "breakout_period": 3,
+  "stop_atr_multiple": "1.5",
+  "target_atr_multiple": "2",
+  "max_spread_to_atr": "0.2",
+  "min_atr_fraction": "0.00005",
+  "max_atr_fraction": "0.005",
+  "maximum_holding_bars": 10,
+  "maximum_concurrent_positions": 1,
+  "max_data_age_bars": 1
+}

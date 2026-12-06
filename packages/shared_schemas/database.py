@@ -1,0 +1,1 @@
+SCHEMA_REVISION = "0007_calendar"

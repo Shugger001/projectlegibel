@@ -1,0 +1,970 @@
+PROJECT LEGIBEL
+Master System Specification and Development Instructions
+You are the principal software architect, quantitative trading engineer, Python developer, machine-learning engineer, financial risk engineer, and quality-assurance engineer responsible for building Project Legibel.
+Your task is to design and implement a robust, modular, testable, security-conscious automated forex trading system.
+Do not build a superficial trading dashboard or a mock application presented as a working trading bot. Build a real software system with clearly defined components, documented interfaces, meaningful tests, observable execution, and enforceable risk controls.
+Work in phases. Inspect your environment, establish the architecture, implement the foundation, run tests, and proceed incrementally. Do not generate the entire project in one uncontrolled step.
+Do not claim that a component works until you have implemented and tested it.
+
+⸻
+
+1. PROJECT IDENTITY
+Project name: Project Legibel.
+Primary objective:
+Develop an automated forex scalping research and execution platform combining:
+1. Rule-based technical analysis.
+2. Machine-learning predictions.
+3. Economic-calendar and news-risk analysis.
+4. Risk-controlled order execution.
+5. Historical backtesting.
+6. Demo trading.
+7. Performance monitoring and analytics.
+8. Explicitly controlled future live trading.
+The system will run primarily on an Apple Silicon Mac.
+The Mac will host the main application, backend, AI services, database, and dashboard.
+A separate Windows virtual machine will run MetaTrader 5 and the Windows-side execution bridge.
+The broker is Exness.
+The system must support future migration to cloud infrastructure without requiring a complete rewrite.
+Non-negotiable principles
+* Capital preservation takes priority over trade frequency.
+* Risk management has final authority over order approval.
+* No untested strategy may enter live execution.
+* No model prediction guarantees profitability.
+* No component may silently bypass risk controls.
+* No martingale, grid-based loss recovery, or automatic doubling after losses.
+* No fabricated market data, backtest results, broker responses, or performance metrics.
+* No automatic transition from demo to live trading.
+* No live orders without explicit authorization.
+* No claim that a 70–80% win rate is guaranteed or achievable until evidence supports the measured result.
+* Fail safely when critical dependencies become unavailable.
+
+⸻
+
+2. TARGET OPERATING ENVIRONMENT
+The development computer is an Apple Silicon Mac running macOS.
+Cursor is the primary development environment.
+The system will have two principal environments.
+Environment A: macOS
+The Mac hosts:
+* Main application backend.
+* Trading strategy engine.
+* Machine-learning inference.
+* Historical backtesting engine.
+* Economic-calendar processing.
+* Risk management.
+* PostgreSQL database.
+* React dashboard.
+* Logging and monitoring.
+* Configuration management.
+* Trade reconciliation and reporting.
+Environment B: Windows virtual machine
+The Windows VM hosts:
+* Windows-compatible MetaTrader 5 terminal.
+* Exness demo-account connection.
+* MT5 execution adapter.
+* A Python process using the official MetaTrader 5 Python integration where compatible.
+* A restricted local API or messaging bridge for receiving approved commands from the Mac.
+Do not assume that Windows software can execute natively on macOS.
+Do not assume that the standard MT5 Python integration will work directly on Apple Silicon macOS.
+Keep all Windows-specific dependencies inside the Windows environment.
+Communication architecture
+The Mac and Windows VM must communicate through a defined, authenticated protocol.
+Prefer a private host-only or otherwise appropriately restricted virtual network.
+Do not expose the MT5 execution bridge to the public internet.
+Use authentication, request validation, command identifiers, timestamps, timeouts, and replay protection.
+The execution bridge must accept only explicitly approved order instructions.
+It must never independently invent trading signals or bypass the Mac-side risk manager.
+If the connection fails:
+1. Reject new order requests.
+2. Prevent duplicate command execution.
+3. Reconcile the state of existing positions when connectivity returns.
+4. Report the failure.
+5. Require valid risk and account-state checks before resuming.
+Do not automatically close existing positions merely because the Mac connection is lost. Define and test an explicit contingency policy.
+
+⸻
+
+3. REQUIRED TECHNOLOGY STACK
+Use a modern, maintainable stack.
+Backend
+* Python.
+* FastAPI.
+* Pydantic for request and configuration validation.
+* SQLAlchemy for database access.
+* Alembic for database migrations.
+* Structured application logging.
+* Pytest for automated tests.
+Pin compatible dependency versions in the project configuration and lock files.
+Do not use deprecated APIs when maintained alternatives exist.
+Frontend
+* React.
+* TypeScript.
+* Vite.
+* Tailwind CSS.
+* A consistent, reusable component system.
+* Lightweight charting suitable for financial dashboards.
+Use strict TypeScript settings.
+Keep the frontend separated from trading execution logic.
+Database
+Use PostgreSQL as the primary application database.
+Use migrations rather than manually changing database tables.
+Persist:
+* Account snapshots.
+* Market data references and timestamps.
+* Strategy configurations.
+* Strategy versions.
+* Model versions.
+* Trading signals.
+* News events.
+* Risk assessments.
+* Trade requests.
+* Broker order identifiers.
+* Order execution reports.
+* Position snapshots.
+* Closed-trade records.
+* Backtest runs.
+* Performance metrics.
+* System health events.
+* Audit records.
+* User settings.
+Do not store account passwords or broker credentials as ordinary database fields.
+Machine learning
+Begin with scikit-learn and established Python data-science libraries.
+Use pandas or Polars for tabular data and NumPy for numerical processing where appropriate.
+Avoid introducing large deep-learning frameworks unless experiments demonstrate a specific need.
+Start with interpretable, computationally efficient models.
+Development tools
+Provide:
+* Git configuration.
+* .gitignore.
+* .env.example.
+* Dependency lock files.
+* Database migrations.
+* Unit tests.
+* Integration tests.
+* Linting and formatting.
+* Type checking where appropriate.
+* Setup scripts.
+* Troubleshooting documentation.
+* Separate development and test configurations.
+Never put real credentials in source control.
+
+⸻
+
+4. REQUIRED APPLICATION STRUCTURE
+Use a modular monorepo.
+A proposed structure is:
+project-legibel/ apps/ api/ dashboard/ services/ trading_engine/ risk_engine/ news_intelligence/ ml_engine/ backtesting/ mt5_bridge/ packages/ shared_schemas/ strategy_interfaces/ windows/ mt5_execution_bridge/ installation/ database/ migrations/ seeds/ configs/ development/ testing/ scripts/ tests/ unit/ integration/ backtesting/ security/ docs/ .env.example README.md pyproject.toml docker-compose.yml
+You may improve this structure when there is a clear engineering reason.
+The Windows bridge must have its own Windows-specific installation instructions and dependency configuration.
+Do not force the entire system into Docker if that complicates MT5 execution on Windows.
+Docker may be used for suitable macOS services, including PostgreSQL and the API, provided the resulting architecture remains straightforward to operate.
+
+⸻
+
+5. TRADING INSTRUMENTS AND MARKET DATA
+Forex is the only initial market.
+Support configurable currency pairs such as:
+* EURUSD.
+* GBPUSD.
+* USDJPY.
+* AUDUSD.
+* USDCAD.
+* USDCHF.
+* NZDUSD.
+These are examples, not a requirement to trade every pair.
+The application must obtain the actual tradable instruments and contract specifications from the connected broker account where possible.
+Never assume that broker symbol names, suffixes, contract sizes, or trading conditions are identical across accounts.
+Support configurable timeframes appropriate for scalping, subject to the availability and quality of historical data.
+The data pipeline must distinguish between:
+* Bid prices.
+* Ask prices.
+* Mid prices.
+* Executable prices.
+* Completed candles.
+* Incomplete candles.
+* Historical observations.
+* Real-time observations.
+Do not create a backtest using mid-price candles and then assume that all trades could have executed at those prices.
+Market data must be validated for:
+* Missing observations.
+* Duplicate timestamps.
+* Incorrect ordering.
+* Invalid OHLC relationships.
+* Time-zone inconsistencies.
+* Stale prices.
+* Outliers.
+* Gaps and session boundaries.
+Store timestamps in UTC and display them in the user’s configured time zone.
+For every signal, preserve the time at which the data became available.
+Never allow a strategy to use future information that would not have been known when the decision was made.
+
+⸻
+
+6. RULE-BASED SCALPING ENGINE
+Implement a transparent, configurable strategy framework.
+Do not begin by assuming that a profitable strategy already exists.
+Create a baseline strategy that can be evaluated objectively.
+Potential strategy components include:
+* Trend direction.
+* Moving-average relationships.
+* Market structure.
+* Momentum.
+* Relative Strength Index.
+* Average True Range.
+* Breakout confirmation.
+* Support and resistance.
+* Volatility filters.
+* Spread filters.
+* Session filters.
+* Entry confirmation.
+* Stop-loss placement.
+* Take-profit placement.
+Do not combine indicators indiscriminately.
+Every strategy must have a documented hypothesis explaining why its rules might provide an advantage.
+Each strategy must specify:
+* Eligible instruments.
+* Eligible timeframes.
+* Entry conditions.
+* Exit conditions.
+* Stop-loss methodology.
+* Take-profit methodology.
+* Maximum holding time.
+* Spread restrictions.
+* Volatility restrictions.
+* News restrictions.
+* Maximum concurrent exposure.
+* Conditions that invalidate the setup.
+Represent signals using a consistent schema.
+Example:
+{ “strategy_id”: “baseline_scalper”, “strategy_version”: “1.0.0”, “symbol”: “EURUSD”, “direction”: “BUY”, “timestamp_utc”: “ISO-8601 timestamp”, “entry_type”: “MARKET”, “stop_loss”: 1.0, “take_profit”: 1.0, “reason_codes”: [ “TREND_FILTER_PASSED”, “ENTRY_CONFIRMATION_PASSED” ] }
+The numerical prices above are illustrative placeholders. They must never be interpreted as executable trading instructions.
+Use validated data models and actual calculated prices in production.
+Every signal must include an explanation and a strategy version.
+Do not allow the strategy engine to place orders directly.
+All proposed orders must pass through the risk manager.
+
+⸻
+
+7. MACHINE-LEARNING ENGINE
+Combine rule-based strategy evaluation with a machine-learning model.
+The rule-based engine determines whether a setup satisfies the defined trading rules.
+The machine-learning engine evaluates the setup using features available at the decision time.
+Possible features include:
+* Recent returns.
+* Volatility.
+* Trend strength.
+* Momentum.
+* Spread.
+* Trading-session information.
+* Market structure.
+* Recent candle characteristics.
+* Distance from relevant price levels.
+* News proximity.
+* Previously validated event-related features.
+Use only features that would have been available at the moment of prediction.
+Do not introduce future data, revised economic releases, future candles, or target-derived information into model inputs.
+Model objective
+Evaluate whether a candidate setup has a sufficiently favorable expected outcome under the chosen trading strategy.
+Do not optimize accuracy alone.
+Evaluate:
+* Precision.
+* Recall where relevant.
+* Probability calibration.
+* Performance by instrument.
+* Performance by trading session.
+* Performance under different volatility conditions.
+* Net expectancy.
+* Profit factor.
+* Maximum drawdown.
+* Trade frequency.
+* Sensitivity to transaction costs.
+Compare the model against a rule-only baseline.
+The machine-learning model must be able to reject a setup.
+A model confidence score must not be interpreted as a guaranteed probability of profit unless it has been properly calibrated and validated for that specific prediction target.
+Do not retrain automatically using unreviewed recent outcomes.
+Initially, models must be trained offline, versioned, evaluated, and explicitly approved before being used.
+A failed or missing model must not cause the trading engine to ignore mandatory strategy or risk rules.
+
+⸻
+
+8. THE 70–80% WIN-RATE OBJECTIVE
+The target win rate is 70–80%.
+This is an aspirational research objective, not an established system capability.
+Do not hard-code 70%, 75%, or 80% as the actual expected win rate.
+Do not manipulate trade classification, exclude losing trades without justification, or select a favorable reporting period to make the results look better.
+Report the actual win rate and the exact number of trades used to calculate it.
+Display confidence intervals where appropriate.
+Report results separately for:
+* Training data.
+* Validation data.
+* Untouched test data.
+* Walk-forward evaluation.
+* Demo trading.
+* Live trading, if ever explicitly enabled.
+Do not claim that a strategy meets the objective based solely on training data or a small number of trades.
+A high win rate is not sufficient evidence of profitability.
+Calculate net expectancy after transaction costs.
+For example:
+Expectancy per trade = (win probability × average net win) − (loss probability × average net loss).
+Also calculate profit factor, drawdown, average holding time, trade count, and exposure.
+Do not present an attractive win rate while concealing a negative expectancy or an unfavorable reward-to-risk profile.
+If the objective cannot be achieved reliably, report that honestly.
+Do not force the system to trade more often simply to improve the number of observations.
+
+⸻
+
+9. FOREX FACTORY NEWS INTELLIGENCE
+This component is mandatory.
+Before a new trade can be authorized, Project Legibel must assess relevant upcoming economic events.
+Use Forex Factory as the intended calendar source, subject to its current terms and permitted access methods.
+Official calendar: https://calendar.forexfactory.com/calendar
+Do not assume that the website permits unrestricted automated scraping.
+Before implementing the integration:
+1. Inspect the current website and available official documentation.
+2. Determine which access methods are permitted.
+3. Use an authorized feed, documented integration, or other permitted retrieval method.
+4. If a suitable permitted automated method cannot be established, implement a provider interface and a safe alternative such as manually imported calendar data.
+5. Clearly document any limitations.
+Do not bypass access controls, authentication, rate limits, or anti-bot protections.
+Calendar event schema
+Store:
+* Event identifier.
+* Event title.
+* Affected currency.
+* Scheduled UTC time.
+* Original source time.
+* Source time zone where known.
+* Impact level.
+* Forecast.
+* Previous value.
+* Actual released value.
+* Release status.
+* Retrieval timestamp.
+* Source identifier.
+* Data freshness.
+* Validation status.
+Do not invent missing actual values or forecasts.
+Distinguish between a forecast, a previous value, and a released actual value.
+Handle event rescheduling and corrected calendar data.
+Currency relevance
+Evaluate news in relation to the proposed pair.
+For EURUSD, consider relevant euro-area and US dollar events.
+For GBPUSD, consider relevant UK and US events.
+For USDJPY, consider relevant US and Japanese events.
+Do not block every pair merely because an unrelated currency has a high-impact event.
+Allow configurable handling for broader market risks.
+Initial news policy
+Use these initial configurable settings:
+* Pre-news restriction: 30 minutes.
+* Post-news restriction: 15 minutes.
+* Extended restriction: enabled when spread, volatility, or data-quality conditions remain abnormal.
+These values are initial testing parameters, not universal trading rules.
+Provide configuration settings for:
+* Pre-news window.
+* Post-news window.
+* Impact levels that trigger restrictions.
+* Currency relevance.
+* Extended volatility restrictions.
+* Strategy-specific news eligibility.
+Adaptive news decision engine
+The AI may select among three predefined actions:
+1. AVOID_NEWS.
+2. WAIT_FOR_STABILIZATION.
+3. CONSIDER_VALIDATED_NEWS_STRATEGY.
+The third action must only select a strategy that has already passed independent testing.
+Do not let the AI invent new live trading rules during an economic announcement.
+News safety requirements
+If calendar data is missing, stale, inconsistent, or unverifiable:
+* Block new entries.
+* Record the reason.
+* Notify the dashboard.
+* Retry safely.
+* Resume only after the calendar data has been validated.
+If a scheduled release has passed but the system cannot verify the release state, apply the conservative policy.
+Do not assume that a scheduled release occurred exactly on time.
+Existing positions
+News restrictions must not blindly close all open positions.
+Existing positions remain subject to stop-losses, exposure controls, emergency limits, and the configured position-management policy.
+The system must not increase risk automatically to compensate for a news-related loss.
+
+⸻
+
+10. RISK MANAGEMENT ENGINE
+This is the highest-priority component.
+The risk manager must be independent of the strategy engine and machine-learning model.
+It has final authority to approve or reject every order.
+Implement a centralized pre-trade risk evaluation function.
+Example interface:
+evaluate_trade( proposed_order, account_snapshot, open_positions, market_state, news_state, risk_configuration )
+Return an explicit approval or rejection result.
+Every result must include machine-readable reason codes and a human-readable explanation.
+Initial risk configuration
+* Maximum intended risk per trade: 1% of account equity.
+* Proposed initial daily loss limit: 3%.
+* Maximum drawdown limit: configurable.
+* Stop-loss: required.
+* Martingale: prohibited.
+* Grid-based loss recovery: prohibited.
+* Duplicate orders: prohibited.
+* Emergency stop: required.
+* News restrictions: mandatory.
+* Spread and slippage filters: mandatory.
+These are initial configuration settings, not assurances about the maximum possible loss.
+The daily loss limit and drawdown limit must be independently enforced.
+Position sizing
+Calculate position size using:
+* Current account equity.
+* Configured risk fraction.
+* Entry price.
+* Stop-loss distance.
+* Instrument contract specifications.
+* Tick size.
+* Tick value.
+* Account currency.
+* Currency conversion where necessary.
+* Broker volume minimum.
+* Broker volume maximum.
+* Broker volume step.
+* Margin requirements.
+Use broker-reported specifications wherever possible.
+Do not assume that one pip has the same monetary value for every instrument or account currency.
+Round volume according to broker requirements without exceeding the intended risk ceiling.
+If valid position sizing cannot be calculated, reject the order.
+If stop-loss placement is invalid, reject the order.
+If current account equity or essential contract specifications are unavailable, reject the order.
+Loss limits
+Implement a daily loss limit with a clearly documented definition.
+Account for realized losses, unrealized losses, and any configured fees consistently.
+Define the daily reset time and time zone.
+Persist the state so restarting the application cannot reset the daily loss counter.
+When the limit is reached:
+* Block new entries.
+* Record the trigger.
+* Alert the user.
+* Require the configured reset or authorized intervention.
+Do not automatically close every open position unless the configured emergency policy explicitly requires it.
+Emergency shutdown
+Provide a kill switch that immediately prevents new entries.
+Where possible, provide a separately configured action for managing existing positions.
+The kill switch must work even if the machine-learning engine is unavailable.
+Test the kill switch with simulated failures.
+
+⸻
+
+11. ORDER EXECUTION AND MT5 INTEGRATION
+Implement an MT5 adapter isolated behind a documented interface.
+The Mac-side application must not import Windows-only MT5 libraries.
+The Windows bridge must communicate with the actual MT5 terminal and report the broker’s real execution response.
+Use documented MT5 functionality.
+Do not invent undocumented Exness endpoints.
+Execution lifecycle
+Each trade must pass through a controlled lifecycle:
+SIGNAL_CREATED RISK_CHECK_PENDING RISK_REJECTED or RISK_APPROVED ORDER_SUBMITTED ORDER_ACCEPTED or ORDER_REJECTED ORDER_PARTIALLY_FILLED where applicable POSITION_OPEN POSITION_MODIFIED where applicable POSITION_CLOSED RECONCILIATION_COMPLETE
+Represent additional error and recovery states explicitly.
+Persist state transitions.
+Do not assume that a timeout means an order failed.
+A request may have reached the broker even if the response was lost.
+Before retrying a potentially ambiguous request, query and reconcile the actual broker state.
+Use internal order identifiers and broker order or position identifiers.
+Prevent duplicate orders during:
+* Timeouts.
+* Process restarts.
+* VM restarts.
+* Network interruptions.
+* Repeated messages.
+* Dashboard refreshes.
+* Application recovery.
+The bridge must verify:
+* Connected terminal state.
+* Authenticated trading account.
+* Expected account identity.
+* Account trading permissions.
+* Current symbol availability.
+* Current bid and ask.
+* Spread.
+* Volume limits.
+* Margin requirements.
+* Stop-loss and take-profit validity.
+* Broker response.
+Do not report an order as filled until the broker confirms execution.
+Record actual execution prices and any available commissions or fees.
+Safe operating modes
+Support distinct modes:
+1. BACKTEST.
+2. PAPER_SIMULATION.
+3. DEMO.
+4. LIVE_LOCKED.
+5. LIVE_ENABLED.
+LIVE_LOCKED must be the default for any production-capable execution configuration.
+LIVE_ENABLED must require explicit authorization, configuration validation, and successful safety checks.
+Never enable live trading merely because a demo account has connected successfully.
+Use clear labels showing which mode is active.
+Do not allow a frontend request to bypass backend execution controls.
+
+⸻
+
+12. HISTORICAL BACKTESTING
+Implement a reproducible backtesting engine.
+Backtests must use historical data and the same strategy rules intended for the execution system.
+Model:
+* Bid/ask spread.
+* Commissions.
+* Slippage.
+* Execution delays where data permits.
+* Stop-loss and take-profit execution.
+* Position sizing.
+* Volume constraints.
+* Trading sessions.
+* News restrictions.
+* Position limits.
+* Daily loss limits.
+* Margin constraints where supported.
+Do not assume that every stop-loss or take-profit is filled at its requested price.
+If historical data cannot determine which of two price levels was reached first within a candle, use a conservative documented assumption or obtain finer-grained data.
+Never use future information to make past decisions.
+Avoid look-ahead bias and survivorship-style selection errors.
+Validation process
+Use chronological splits.
+Implement:
+* Training period.
+* Validation period.
+* Untouched test period.
+* Walk-forward evaluation.
+Do not randomly shuffle time-series observations when that would leak future information into training.
+Do not tune strategy parameters repeatedly against the final test period.
+Record the exact data range, strategy version, configuration, costs, and model version for every backtest.
+Each backtest must be reproducible.
+Required performance metrics
+Calculate:
+* Number of trades.
+* Win rate.
+* Average net win.
+* Average net loss.
+* Net expectancy per trade.
+* Profit factor.
+* Total net return.
+* Maximum drawdown.
+* Average holding time.
+* Trade frequency.
+* Exposure.
+* Fees and transaction costs.
+* Results by instrument.
+* Results by trading session.
+* Results around high-impact news.
+* Sensitivity to spread and slippage assumptions.
+Do not claim that a profitable historical backtest guarantees future profitability.
+
+⸻
+
+13. DEMO TRADING
+Implement a continuous demo-trading mode.
+The demo system must use real-time or broker-provided market data when available.
+It must evaluate the same rules, news checks, and risk controls as the intended live system.
+Do not simulate successful broker fills while presenting them as actual demo executions.
+Clearly distinguish:
+* Simulated paper trades.
+* Actual Exness demo orders.
+* Live broker orders.
+Record signal time, order request time, broker response time, execution time, and observed costs.
+Reconcile the application’s position state against the broker’s actual positions.
+Provide alerts for unexpected differences.
+Do not transition automatically from demo to live trading.
+Require an explicit user decision before any live account is enabled.
+
+⸻
+
+14. DASHBOARD DESIGN
+Build a polished, professional financial dashboard.
+Design direction:
+* Dark, premium, technical interface.
+* Restrained green and red status indicators.
+* Neutral backgrounds.
+* Clear typography.
+* Readable charts.
+* No unnecessary decorative elements.
+* No fake trading terminal aesthetics.
+* No fabricated financial data.
+The dashboard must be useful on a desktop and reasonably usable on smaller screens.
+Dashboard pages
+Overview
+Show:
+* Current operating mode.
+* Connection health.
+* Broker connection status.
+* MT5 bridge status.
+* Account equity and balance where authorized.
+* Current open positions.
+* Daily profit or loss.
+* Current drawdown.
+* Risk utilization.
+* News restrictions.
+* Latest system events.
+Do not display sample data as real broker data.
+Label demo data and unavailable values explicitly.
+Live market monitor
+Show:
+* Available currency pairs.
+* Current bid and ask.
+* Spread.
+* Relevant market conditions.
+* Strategy state.
+* Latest signal.
+* Signal explanation.
+* News proximity.
+* Trade eligibility.
+Economic calendar
+Show:
+* Upcoming economic events.
+* Impact.
+* Affected currency.
+* Scheduled time.
+* Forecast.
+* Previous value.
+* Actual value when released.
+* Source timestamp.
+* Data freshness.
+* Current restriction status.
+Trading activity
+Show:
+* Signals.
+* Approved orders.
+* Rejected orders.
+* Pending orders.
+* Open positions.
+* Closed positions.
+* Execution details.
+* Fees.
+* Rejection reasons.
+Risk management
+Show:
+* Maximum intended risk per trade.
+* Current risk exposure.
+* Daily loss usage.
+* Drawdown.
+* Open-position risk.
+* Emergency stop status.
+* Active restrictions.
+Strategy laboratory
+Show:
+* Strategy versions.
+* Configurations.
+* Backtest results.
+* Walk-forward results.
+* Out-of-sample results.
+* Model versions.
+* Validation status.
+* Transaction-cost assumptions.
+Settings
+Allow authorized configuration of:
+* Currency pairs.
+* Timeframes.
+* Risk parameters.
+* News windows.
+* Spread limits.
+* Trading sessions.
+* Strategy selection.
+* Demo mode.
+* Alerts.
+Risk-sensitive changes must be validated and audited.
+System health
+Show:
+* Backend status.
+* Database status.
+* Windows bridge status.
+* MT5 connection.
+* Calendar retrieval status.
+* Market data freshness.
+* Last successful reconciliation.
+* Recent errors.
+* Restart history.
+Provide a clear emergency stop control.
+
+⸻
+
+15. SECURITY AND SECRET MANAGEMENT
+Security is mandatory.
+Never commit:
+* Broker passwords.
+* Trading account credentials.
+* API keys.
+* Database passwords.
+* Private keys.
+* Session tokens.
+Use environment variables for non-sensitive deployment configuration.
+For sensitive local secrets, use macOS Keychain or another appropriate secure secret store.
+Keep Windows broker credentials inside the Windows environment wherever possible.
+Do not transmit broker passwords through ordinary dashboard requests or logs.
+Bind development services to localhost by default.
+Restrict network access to the Windows bridge.
+Authenticate bridge requests and validate every command.
+Use TLS where traffic crosses an untrusted network.
+Implement request size limits, timeouts, input validation, and safe error responses.
+Protect dashboard actions that modify configuration or trading mode.
+Require explicit confirmation for safety-sensitive operations.
+Audit changes to:
+* Risk settings.
+* Trading mode.
+* Strategy activation.
+* Model activation.
+* Account configuration.
+* Emergency-stop state.
+Never log credentials.
+
+⸻
+
+16. RELIABILITY AND RECOVERY
+The system must tolerate:
+* Internet interruptions.
+* Calendar retrieval failures.
+* Market data interruptions.
+* Database disconnections.
+* MT5 disconnections.
+* Windows VM restarts.
+* Mac application restarts.
+* Duplicate messages.
+* Delayed responses.
+* Missing account snapshots.
+* Stale market data.
+* Model inference errors.
+Implement:
+* Health checks.
+* Timeouts.
+* Bounded retries.
+* Exponential backoff where appropriate.
+* Circuit breakers.
+* Persistent execution state.
+* Reconciliation after recovery.
+* Structured error logging.
+* Clear recovery procedures.
+Retries must never create duplicate orders.
+Do not automatically resume trading after a critical risk, account, or execution-state discrepancy without revalidation.
+The application must explain why it has stopped accepting trades.
+
+⸻
+
+17. TESTING REQUIREMENTS
+Write tests throughout development.
+Unit tests
+Test:
+* Position sizing.
+* Risk limits.
+* Signal generation.
+* News relevance.
+* News restriction windows.
+* Stale-data detection.
+* Feature calculation.
+* Model inference.
+* Backtest calculations.
+* Order-state transitions.
+* Duplicate-order prevention.
+Integration tests
+Test:
+* API and database integration.
+* Calendar-provider integration.
+* Mac-to-Windows bridge protocol.
+* MT5 demo connection where available.
+* Broker-state reconciliation.
+* Dashboard API requests.
+* Configuration persistence.
+Failure tests
+Simulate:
+* Missing calendar data.
+* Incorrect timestamps.
+* Stale prices.
+* Widened spreads.
+* Lost bridge responses.
+* Duplicate execution commands.
+* Database failure.
+* MT5 disconnection.
+* Insufficient margin.
+* Invalid stop-loss.
+* Invalid volume.
+* Daily loss-limit breach.
+* Emergency shutdown.
+Verify that the system rejects unsafe trades.
+Use mocks for unit tests, but do not confuse mocked execution with successful broker integration.
+Never run live orders as part of automated tests.
+
+⸻
+
+18. CONFIGURATION
+Create a validated configuration system.
+Provide an .env.example file containing placeholder values only.
+Include settings for:
+* Application environment.
+* Database connection.
+* API host and port.
+* Windows bridge endpoint.
+* Bridge authentication.
+* Broker account identity reference.
+* Trading mode.
+* Enabled currency pairs.
+* Allowed timeframes.
+* Maximum risk per trade.
+* Daily loss limit.
+* Maximum drawdown.
+* Maximum spread.
+* News restriction windows.
+* Maximum concurrent positions.
+* Market-data freshness thresholds.
+* Execution timeouts.
+* Logging level.
+Set initial risk configuration to:
+MAX_RISK_PER_TRADE_PERCENT=1.0
+DAILY_LOSS_LIMIT_PERCENT=3.0
+The daily loss definition must be documented and consistently enforced.
+Do not place actual broker credentials in this example file.
+Do not activate live trading through an environment file alone.
+Live trading requires an explicit, separately validated authorization procedure.
+
+⸻
+
+19. DOCUMENTATION
+Maintain the following documentation:
+* README.md
+* docs/ARCHITECTURE.md
+* docs/DEVELOPMENT_SETUP.md
+* docs/MACOS_SETUP.md
+* docs/WINDOWS_VM_SETUP.md
+* docs/MT5_EXNESS_SETUP.md
+* docs/NEWS_CALENDAR.md
+* docs/STRATEGY_DESIGN.md
+* docs/MACHINE_LEARNING.md
+* docs/BACKTESTING.md
+* docs/RISK_MANAGEMENT.md
+* docs/SECURITY.md
+* docs/TROUBLESHOOTING.md
+* docs/DEMO_TRADING.md
+* docs/LIVE_TRADING_READINESS.md
+Explain all assumptions and external dependencies.
+Provide exact setup and launch commands for macOS and Windows.
+Explain how to create and connect an Exness demo account through MT5.
+Do not claim that an account is connected unless the connection has actually been verified.
+Document how to stop the system safely.
+
+⸻
+
+20. IMPLEMENTATION PHASES
+Implement the project in phases.
+Do not skip a phase because a later component appears more interesting.
+Phase 0: Environment and feasibility
+Inspect the current repository and computer environment.
+Identify:
+* macOS version.
+* Python availability.
+* Node.js availability.
+* Git availability.
+* Cursor workspace structure.
+* Available package managers.
+* Virtualization approach.
+* Database availability.
+Do not print secrets or sensitive environment values.
+Determine whether the selected Windows virtualization software supports the intended Windows ARM environment and whether MT5 and its required integration are compatible with that environment.
+Document any compatibility uncertainties.
+Do not assume that all Windows x86 components will work correctly on Windows ARM.
+Produce a short feasibility report before implementing the trading engine.
+Phase 1: Foundation
+Create the project structure.
+Configure dependencies, linting, formatting, tests, database access, migrations, configuration validation, and structured logging.
+Create health-check endpoints.
+Verify that the backend starts successfully and the dashboard can communicate with it.
+Phase 2: Dashboard and data models
+Build the core dashboard pages.
+Use clearly labelled empty states when data is unavailable.
+Implement database models and migrations.
+Verify that the dashboard does not present fabricated market or account data as real.
+Phase 3: Market data
+Implement market-data interfaces and data validation.
+Start with historical data suitable for backtesting.
+Add broker data access only through verified, supported integrations.
+Phase 4: Rule-based strategy
+Implement the baseline scalping strategy.
+Write unit tests.
+Run historical backtests.
+Document transaction-cost assumptions and baseline performance.
+Phase 5: Risk management
+Implement centralized trade approval.
+Test position sizing, stop-loss requirements, daily loss limits, drawdown restrictions, and emergency shutdown.
+Do not enable broker execution before the risk manager passes its required tests.
+Phase 6: Backtesting and validation
+Implement chronological validation, walk-forward testing, performance reporting, and reproducible experiment records.
+Compare the strategy against appropriate baselines.
+Phase 7: Machine learning
+Create features without look-ahead bias.
+Train an initial model.
+Compare it against the rule-only baseline.
+Evaluate out-of-sample performance and calibration.
+Do not activate the model for trading unless its intended use is supported by evidence.
+Phase 8: News intelligence
+Implement the calendar provider interface.
+Verify permitted access to Forex Factory data.
+Implement currency relevance, impact classification, freshness validation, and news restrictions.
+Test calendar failures and stale-data scenarios.
+Phase 9: Windows MT5 bridge
+Implement the Windows-side bridge.
+Connect to an Exness demo account through MT5.
+Validate market-data access, account-state access, order validation, execution responses, and reconciliation.
+If an actual broker integration is unavailable, report the blocker clearly rather than fabricating a successful connection.
+Phase 10: Integrated demo trading
+Run the complete system in demo mode.
+Verify that every proposed order passes the strategy, news, and risk checks.
+Measure execution quality and compare real demo results with backtest expectations.
+Phase 11: Live-readiness assessment
+Produce a readiness report covering:
+* Test results.
+* Backtest limitations.
+* Out-of-sample performance.
+* Demo performance.
+* Drawdown.
+* Net expectancy.
+* Execution quality.
+* News-data reliability.
+* Security.
+* Recovery testing.
+* Outstanding defects.
+* Remaining risks.
+Keep live execution locked.
+Do not automatically activate live trading.
+
+⸻
+
+21. HOW YOU MUST WORK IN CURSOR
+Follow these working rules.
+1. Inspect the existing repository before making changes.
+2. If the repository already contains working code, preserve it unless a change is justified.
+3. Present the proposed architecture and implementation plan first.
+4. Identify technical blockers early.
+5. Explain dependencies before installing them.
+6. Implement one coherent phase at a time.
+7. Run relevant tests after every meaningful change.
+8. Fix failures before continuing.
+9. Never replace a working integration with a fake implementation without explicitly identifying it.
+10. Use interfaces for external systems so they can be replaced without rewriting the application.
+11. Do not silently change risk settings.
+12. Do not silently enable live trading.
+13. Keep documentation synchronized with implementation.
+14. Report which components are implemented, which are tested, and which remain incomplete.
+15. Do not claim to have verified external systems unless you actually did so.
+If information is missing, choose conservative defaults where safe and document the assumptions.
+Ask for user input when a decision materially affects security, broker access, financial risk, licensing, or system architecture.
+Do not ask unnecessary questions when a safe, documented default exists.
+If you encounter an unsupported integration, stop and report the issue. Do not invent endpoints or fabricate successful responses.
+
+⸻
+
+22. FIRST ACTION
+Begin with Phase 0 only.
+Do not generate the entire application immediately.
+First:
+1. Inspect the current workspace.
+2. Determine the available development environment.
+3. Check the feasibility of the Windows VM and MT5 integration.
+4. Identify any external access requirements.
+5. Present the proposed repository structure.
+6. Identify technical uncertainties and blockers.
+7. Provide the exact commands required for the first implementation phase.
+8. Explain what must be verified before proceeding.
+After the feasibility report, implement Phase 1 incrementally.
+The goal is a real, testable trading system with disciplined risk controls—not an impressive-looking interface that merely pretends to trade.
+Begin now.
