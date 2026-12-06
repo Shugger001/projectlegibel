@@ -1,0 +1,22 @@
+{
+  "status": "AWAITING_SOURCE_TICKS",
+  "symbol": "EURUSD",
+  "holdout_start_utc": "2026-11-15T00:00:00Z",
+  "holdout_end_exclusive_utc": "2026-11-21T00:00:00Z",
+  "required_daily_archives": [
+    "Exness_EURUSD_2026_11_15.zip",
+    "Exness_EURUSD_2026_11_16.zip",
+    "Exness_EURUSD_2026_11_17.zip",
+    "Exness_EURUSD_2026_11_18.zip",
+    "Exness_EURUSD_2026_11_19.zip",
+    "Exness_EURUSD_2026_11_20.zip"
+  ],
+  "expected_sha256": {
+    "Exness_EURUSD_2026_11_15.zip": "efe83b0b051fcf5b3e7c28bca69469e4ee5c71c6acc0b73da3016070918fde10",
+    "Exness_EURUSD_2026_11_16.zip": "e5d226bc67017f57f6b174df8c1afabf1f4a4a4d560585900196e3df99e7d2fb",
+    "Exness_EURUSD_2026_11_17.zip": "4899d043c26a9d15f6fc02ca8497c36e69940fe4fab23d077b62240aca066a2b",
+    "Exness_EURUSD_2026_11_18.zip": "19cbcfbffd754cb782e8ff87ceecbefba86742912b1c78386e31ba6b998b7339",
+    "Exness_EURUSD_2026_11_19.zip": "e5d537cf4c82da81c8a93b8ae0331af51b39d301623a14bb9879232cc816e34d",
+    "Exness_EURUSD_2026_11_20.zip": "12dae40edba7a05242716d231154e8b06063cfd373991dc5de4ccf649b34d9f6"
+  }
+}

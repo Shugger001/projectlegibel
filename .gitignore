@@ -1,0 +1,25 @@
+.venv/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.local/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyc
+.DS_Store
+.playwright-mcp/
+.vite/
+AI Editor/
+Library_Week/
+Library_Week.zip
+generated_images/
+output/
+tmp/
+skills/
+Ghana-death-certificate-reference.pdf
+*.docx
+*.mp4

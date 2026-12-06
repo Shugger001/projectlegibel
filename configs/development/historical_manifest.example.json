@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "source": "REPLACE_WITH_SOURCE_NAME",
+  "source_reference": "REPLACE_WITH_EXPORT_OR_LICENSE_REFERENCE_NO_CREDENTIALS",
+  "usage_rights": "REPLACE_WITH_THE_PERMITTED_RESEARCH_USE_AND_RESTRICTIONS",
+  "rights_confirmed": false,
+  "symbol": "REPLACE_WITH_EXACT_SOURCE_SYMBOL",
+  "base_currency": "EUR",
+  "quote_currency": "USD",
+  "kind": "CANDLES",
+  "price_basis": "BID_ASK",
+  "timeframe": "M1",
+  "source_timezone": "UTC",
+  "session_timezone": "UTC",
+  "sessions": [],
+  "scheduled_closures": [],
+  "period_start": "REPLACE_WITH_ISO_8601_UTC_START",
+  "period_end": "REPLACE_WITH_ISO_8601_UTC_END_EXCLUSIVE",
+  "retrieved_at": "REPLACE_WITH_ACTUAL_ISO_8601_UTC_RETRIEVAL_TIME",
+  "availability_basis": "CONSERVATIVE_EXPORT_TIME",
+  "policy": {
+    "max_relative_price_jump": "0.05",
+    "max_relative_spread": "0.01",
+    "max_tick_gap_seconds": 60
+  }
+}
