@@ -106,6 +106,25 @@ def risk_environment(database: Any):
         session.execute(
             delete(m.RiskReservation).where(m.RiskReservation.account_state_id.in_(states))
         )
+        assessment_ids = list(
+            session.scalars(
+                select(m.RiskAssessment.id).where(m.RiskAssessment.signal_id.in_(signal_ids))
+            )
+        )
+        request_ids = list(
+            session.scalars(
+                select(m.TradeRequest.id).where(
+                    m.TradeRequest.risk_assessment_id.in_(assessment_ids)
+                )
+            )
+        )
+        session.execute(
+            delete(m.OrderTransition).where(m.OrderTransition.trade_request_id.in_(request_ids))
+        )
+        session.execute(
+            delete(m.ExecutionReport).where(m.ExecutionReport.trade_request_id.in_(request_ids))
+        )
+        session.execute(delete(m.TradeRequest).where(m.TradeRequest.id.in_(request_ids)))
         session.execute(delete(m.RiskAssessment).where(m.RiskAssessment.signal_id.in_(signal_ids)))
         session.execute(delete(m.RiskAccountState).where(m.RiskAccountState.id.in_(states)))
         session.execute(delete(m.Signal).where(m.Signal.id.in_(signal_ids)))

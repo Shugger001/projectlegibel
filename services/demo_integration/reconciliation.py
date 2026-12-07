@@ -29,10 +29,12 @@ def reconcile(
         extra = [pid for pid in positions if pid not in journal_position_ids]
         if missing_journal:
             codes.append("JOURNAL_POSITION_ABSENT")
+        elif not extra and not incomplete:
+            codes.append("JOURNAL_BOUND")
+        else:
+            codes.append("JOURNAL_IDS_PRESENT")
         if extra:
             codes.append("UNBOUND_BROKER_ACTIVITY")
-        if not missing_journal and not extra and not incomplete:
-            codes.append("JOURNAL_BOUND")
     else:
         codes.append("STANDALONE_EXPORT_UNBOUND")
 

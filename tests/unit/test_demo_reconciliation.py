@@ -118,9 +118,56 @@ def test_journal_and_inventory_tickets_do_not_approve_reconciliation():
     )
     report = reconcile(export, inventory=inventory, journal_position_ids=(1,))
     assert "JOURNAL_BOUND" in report["reason_codes"]
+    assert "JOURNAL_IDS_PRESENT" not in report["reason_codes"]
     assert "INVENTORY_TICKETS_PRESENT" in report["reason_codes"]
     assert report["reconciliation"] == "UNVERIFIED"
     assert report["execution_eligible"] is False
+
+
+def test_partial_journal_bind_flags_unbound_export_activity():
+    first = complete_export()
+    extra_open = START + timedelta(minutes=5)
+    extra_close = START + timedelta(minutes=6)
+    export = first.model_copy(
+        update={
+            "orders": first.orders
+            + (
+                filled_order(
+                    ticket=3, position_id=2, type_code=0, setup_at=extra_open, done_at=extra_open
+                ),
+                filled_order(
+                    ticket=4, position_id=2, type_code=1, setup_at=extra_close, done_at=extra_close
+                ),
+            ),
+            "deals": first.deals
+            + (
+                fill(
+                    ticket=21,
+                    order_id=3,
+                    position_id=2,
+                    type_code=0,
+                    entry_code=0,
+                    at=extra_open,
+                    price="1.09980",
+                ),
+                fill(
+                    ticket=22,
+                    order_id=4,
+                    position_id=2,
+                    type_code=1,
+                    entry_code=1,
+                    at=extra_close,
+                    price="1.09970",
+                ),
+            ),
+        }
+    )
+    report = reconcile(export, journal_position_ids=(1,))
+    assert "JOURNAL_IDS_PRESENT" in report["reason_codes"]
+    assert "UNBOUND_BROKER_ACTIVITY" in report["reason_codes"]
+    assert "JOURNAL_BOUND" not in report["reason_codes"]
+    missing = reconcile(complete_export(), journal_position_ids=(99,))
+    assert "JOURNAL_POSITION_ABSENT" in missing["reason_codes"]
 
 
 def test_inventory_gap_is_reported():

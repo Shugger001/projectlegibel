@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from services.demo_integration.journal import read_journal  # noqa: E402
 from services.demo_integration.quality import QuoteSample  # noqa: E402
 from services.demo_integration.round_trip import DemoExport  # noqa: E402
 from services.demo_integration.workflow import evaluate  # noqa: E402
@@ -32,6 +33,7 @@ def main() -> int:
     parser.add_argument("--export", type=Path)
     parser.add_argument("--inventory", type=Path)
     parser.add_argument("--quotes", type=Path)
+    parser.add_argument("--journal", type=Path)
     parser.add_argument("--journal-position-id", type=int, action="append", default=[])
     parser.add_argument("--tick-size", type=Decimal)
     parser.add_argument("--runtime-mode", default="LIVE_LOCKED")
@@ -54,12 +56,14 @@ def main() -> int:
         if args.quotes:
             payload = json.loads(load_json(args.quotes, 512 * 1024))
             quotes = tuple(QuoteSample.model_validate(item) for item in payload)
+        journal = read_journal(args.journal) if args.journal else None
         report = evaluate(
             candidate=candidate,
             risk=None,
             export=export,
             inventory=inventory,
             quotes=quotes,
+            journal=journal,
             journal_position_ids=tuple(args.journal_position_id),
             tick_size=args.tick_size,
             runtime_mode=args.runtime_mode,

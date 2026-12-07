@@ -15,9 +15,35 @@ class HoldoutArchiveProtocol(StrictModel):
     holdout_end_exclusive_utc: str
     required_daily_archives: tuple[str, ...]
     expected_sha256: dict[str, str] | None = None
+    skipped: bool = False
+    skip_reason: str | None = None
 
 
 def inspect_archives(folder: Path, protocol: HoldoutArchiveProtocol) -> dict[str, Any]:
+    if protocol.skipped:
+        reason = protocol.skip_reason or "Operator skipped source archives"
+        return {
+            "status": "HOLDOUT_ARCHIVES_SKIPPED",
+            "completeness": "OPERATOR_SKIPPED",
+            "symbol": protocol.symbol,
+            "holdout_start_utc": protocol.holdout_start_utc,
+            "holdout_end_exclusive_utc": protocol.holdout_end_exclusive_utc,
+            "required": list(protocol.required_daily_archives),
+            "present": {},
+            "missing": list(protocol.required_daily_archives),
+            "mismatched": [],
+            "skipped": True,
+            "skip_reason": reason,
+            "session_schedule": "UNVERIFIED",
+            "research_import_eligible": False,
+            "backtest_eligible": False,
+            "execution_eligible": False,
+            "empirical_acceptance": False,
+            "note": (
+                "Skipped archives are not a completed holdout, licensed rights, "
+                "or empirical acceptance."
+            ),
+        }
     missing: list[str] = []
     mismatched: list[dict[str, str]] = []
     present: dict[str, dict[str, object]] = {}
@@ -52,6 +78,8 @@ def inspect_archives(folder: Path, protocol: HoldoutArchiveProtocol) -> dict[str
         "present": present,
         "missing": missing,
         "mismatched": mismatched,
+        "skipped": False,
+        "skip_reason": None,
         "session_schedule": "UNVERIFIED",
         "research_import_eligible": False,
         "backtest_eligible": False,
