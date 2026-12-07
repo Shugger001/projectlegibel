@@ -97,11 +97,43 @@ def measure_fill(
     }
 
 
+def measure_against_submission(
+    deal: DealEvidence,
+    intended: Decimal | None,
+    *,
+    tick_size: Decimal | None,
+) -> dict[str, object]:
+    if intended is None:
+        return {
+            "status": "SUBMISSION_PRICE_UNAVAILABLE",
+            "deal_ticket": deal.ticket,
+            "slippage": None,
+            "slippage_ticks": None,
+            "execution_eligible": False,
+        }
+    slippage = deal.price - intended if deal.type_code == 0 else intended - deal.price
+    ticks = None
+    if tick_size is not None and tick_size > 0:
+        ticks = str((slippage / tick_size).quantize(Decimal("1")))
+    return {
+        "status": "MEASURED_AGAINST_SUBMISSION",
+        "deal_ticket": deal.ticket,
+        "intended_price": str(intended),
+        "fill_price": str(deal.price),
+        "slippage": str(slippage),
+        "slippage_ticks": ticks,
+        "tick_size": str(tick_size) if tick_size is not None else None,
+        "note": "Runner intended price is not an independent bid/ask quote.",
+        "execution_eligible": False,
+    }
+
+
 def measure_export(
     export: DemoExport,
     quotes: tuple[QuoteSample, ...],
     *,
     tick_size: Decimal | None,
+    intended: dict[int, Decimal] | None = None,
 ) -> dict[str, object]:
     orders = {order.ticket: order for order in export.orders}
     fills = [deal for deal in export.deals if deal.type_code in (0, 1)]
@@ -110,6 +142,14 @@ def measure_export(
             deal,
             orders.get(deal.order_id),
             contemporaneous(quotes, deal),
+            tick_size=tick_size,
+        )
+        for deal in fills
+    ]
+    versus_submission = [
+        measure_against_submission(
+            deal,
+            None if intended is None else intended.get(deal.ticket),
             tick_size=tick_size,
         )
         for deal in fills
@@ -126,6 +166,7 @@ def measure_export(
     return {
         "status": overall,
         "fills": measurements,
+        "versus_submission": versus_submission,
         "execution_eligible": False,
         "note": "Quote comparison is not broker execution approval or cost evidence.",
     }

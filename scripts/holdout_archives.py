@@ -27,7 +27,9 @@ def main() -> int:
     try:
         report = inspect_protocol_file(args.folder, args.protocol)
         print(json.dumps(report, indent=2))
-        return 0 if report["completeness"] == "COMPLETE_FILES" else 2
+        if report["completeness"] == "COMPLETE_FILES":
+            return 0
+        return 2
     except Exception as exc:
         print(
             f"Holdout archive inspection failed ({type(exc).__name__}); completeness unclaimed.",

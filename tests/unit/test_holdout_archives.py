@@ -23,6 +23,22 @@ def test_missing_daily_zips_are_incomplete(tmp_path):
     assert report["empirical_acceptance"] is False
 
 
+def test_operator_skip_is_not_a_completed_holdout(tmp_path):
+    skipped = protocol().model_copy(
+        update={
+            "status": "HOLDOUT_ARCHIVES_SKIPPED",
+            "skipped": True,
+            "skip_reason": "TEST_ONLY skip",
+        }
+    )
+    report = inspect_archives(tmp_path, skipped)
+    assert report["completeness"] == "OPERATOR_SKIPPED"
+    assert report["status"] == "HOLDOUT_ARCHIVES_SKIPPED"
+    assert report["empirical_acceptance"] is False
+    assert report["backtest_eligible"] is False
+    assert report["execution_eligible"] is False
+
+
 def test_present_files_are_not_session_complete_or_accepted(tmp_path):
     names = ["Exness_EURUSD_2026_11_15.zip", "Exness_EURUSD_2026_11_16.zip"]
     for name in names:

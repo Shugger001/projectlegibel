@@ -306,7 +306,12 @@ Inspect a local folder of daily Exness ZIP files without staging or import:
 .venv/bin/python scripts/holdout_archives.py --folder /absolute/path/to/zips
 ```
 
-Exit 2 means files are missing or hashes disagree. `COMPLETE_FILES` means the named
-ZIPs are present and match the frozen identities; it does not prove session coverage,
-licensed rights, research import eligibility or empirical acceptance. Default folder
-`.local/research/exness-ticks` is private and is not part of the repository.
+Exit 2 means files are missing, hashes disagree, or the operator skipped the archives.
+`OPERATOR_SKIPPED` means those ZIPs will not be collected; it is not a completed holdout,
+licensed rights, research import eligibility or empirical acceptance. `COMPLETE_FILES`
+means the named ZIPs are present and match the frozen identities; that still does not
+prove session coverage. Default folder `.local/research/exness-ticks` is private and is
+not part of the repository.
+
+On 7 December 2026 the operator skipped the November 15–20 daily archives. That week is
+excluded from completeness checks and is not an accepted out-of-sample result.

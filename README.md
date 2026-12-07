@@ -2,7 +2,7 @@
 
 Risk-controlled forex research and execution platform for macOS with a separate read-only Windows MT5 demo bridge.
 
-**Research workflows, read-only Exness demo telemetry and a standalone MT5 demo execution test are implemented. The integrated demo path reviews strategy, calendar, risk, fill quality and lineage without placing orders. Live trading remains locked.**
+**Research workflows, read-only Exness demo telemetry, a standalone MT5 demo execution test, integrated fill review, and a locked execution framework are implemented. The framework records intents and refuses dispatch. Live trading remains locked.**
 
 ## Run locally
 
@@ -22,6 +22,8 @@ Open http://127.0.0.1:5173/ for eight dashboard pages backed by read-only Postgr
 
 ## Documentation
 
+- [Phase 11 live-readiness assessment](docs/PHASE_11_VERIFICATION.md)
+- [Execution framework](docs/EXECUTION_FRAMEWORK.md)
 - [Phase 10 integrated demo verification](docs/PHASE_10_VERIFICATION.md)
 
 - [Phase 9 Windows MT5 read-only bridge foundation](docs/MT5_EXNESS_SETUP.md)
@@ -52,4 +54,4 @@ Open http://127.0.0.1:5173/ for eight dashboard pages backed by read-only Postgr
 - [Phase 0 feasibility report](docs/FEASIBILITY.md)
 - [Architecture and delivery gates](docs/ARCHITECTURE.md)
 
-The existing VoiceStudio directory is the monorepo root. October and November tick research has produced conditional replay results. Historical risk, news, contract and model evidence is still needed for empirical acceptance; `.venv/bin/python scripts/empirical_readiness.py` reports that checklist without inventing results. The Windows/Exness demo connection and private telemetry have been verified. Reconciliation remains UNVERIFIED. Check November 15–20 tick ZIP presence with `.venv/bin/python scripts/holdout_archives.py`.
+The existing VoiceStudio directory is the monorepo root. October and November tick research has produced conditional replay results. Historical risk, news, contract and model evidence is still needed for empirical acceptance; `.venv/bin/python scripts/empirical_readiness.py` reports that checklist without inventing results. The Windows/Exness demo connection and private telemetry have been verified. Reconciliation remains UNVERIFIED. November 15–20 tick archives were skipped by operator instruction; `.venv/bin/python scripts/holdout_archives.py` reports `OPERATOR_SKIPPED`, not an accepted holdout.

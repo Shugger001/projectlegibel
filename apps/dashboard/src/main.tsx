@@ -21,6 +21,7 @@ import { InventoryPanel } from "./inventory";
 import { ReviewLogPanel } from "./review-log";
 import { RuntimePanel } from "./runtime";
 import { ResearchDashboard } from "./research-dashboard";
+import { LiveReadinessPanel } from "./live-readiness";
 import "./style.css";
 
 const navigationIcons = {
@@ -203,7 +204,8 @@ function App() {
             <div>
               <strong>New entries blocked</strong>
               <p>
-                Execution is not implemented. No broker orders can be placed.
+                Intent lifecycle is implemented. Dispatch is not armed. No
+                broker orders can be placed from this dashboard.
               </p>
             </div>
             <span className="mode">{health?.mode ?? "Mode unverified"}</span>
@@ -232,7 +234,12 @@ function App() {
               {["health", "activity"].includes(page) && <ReviewLogPanel />}
             </>
           )}
-          {page === "health" && <RuntimePanel />}
+          {page === "health" && (
+            <>
+              <RuntimePanel />
+              <LiveReadinessPanel refreshToken={revision} />
+            </>
+          )}
           {page === "market" && (
             <div className="notice">
               <strong>Market observation safety</strong>
@@ -260,15 +267,21 @@ function App() {
               </div>
               <dl className="configuration">
                 {[
-                  ["MT5 terminal", "Unverified — Windows bridge not connected"],
-                  ["Market-data freshness", "Unavailable — no validated feed"],
                   [
-                    "Last reconciliation",
-                    "Unavailable — reconciliation not implemented",
+                    "MT5 terminal",
+                    "Unverified unless Windows telemetry is fresh",
                   ],
                   [
-                    "Restart history",
-                    "Unavailable — lifecycle persistence pending",
+                    "Market-data freshness",
+                    "Unavailable — no validated live feed",
+                  ],
+                  [
+                    "Last reconciliation",
+                    "UNVERIFIED — ticket matches are not approval",
+                  ],
+                  [
+                    "Order intent lifecycle",
+                    "Recorded in the database; dispatch remains unarmed",
                   ],
                 ].map(([label, value]) => (
                   <div key={label}>

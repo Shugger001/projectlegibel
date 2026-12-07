@@ -1,5 +1,7 @@
 {
-  "status": "AWAITING_SOURCE_TICKS",
+  "status": "HOLDOUT_ARCHIVES_SKIPPED",
+  "skipped": true,
+  "skip_reason": "Operator directed that the November 15–20 daily Exness ZIP files not be collected. This week is excluded from completeness checks and is not an accepted holdout.",
   "symbol": "EURUSD",
   "holdout_start_utc": "2026-11-15T00:00:00Z",
   "holdout_end_exclusive_utc": "2026-11-21T00:00:00Z",

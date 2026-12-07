@@ -307,7 +307,7 @@ export const collections: Record<string, CollectionSpec> = {
     title: "Order lifecycle history",
     empty: "No order transitions recorded.",
     detail:
-      "Lifecycle storage is ready. Transition enforcement, broker reconciliation and recovery are not implemented yet.",
+      "Transitions are enforced by the execution framework. Ambiguous outcomes freeze new entries and never retry. Broker reconciliation remains UNVERIFIED.",
     columns: [
       ["trade_request_id", "Request ID"],
       ["from_state", "From"],

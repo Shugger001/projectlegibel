@@ -97,4 +97,5 @@ def test_export_quality_incomplete_without_quotes():
     )
     report = measure_export(export, (), tick_size=D("0.00001"))
     assert report["status"] == "QUALITY_INCOMPLETE"
+    assert report["versus_submission"][0]["status"] == "SUBMISSION_PRICE_UNAVAILABLE"
     assert report["execution_eligible"] is False

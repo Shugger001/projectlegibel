@@ -57,8 +57,11 @@ def test_integrated_review_uses_current_evidence_without_dispatch(environment):
     assert report["broker_evidence"] == "STALE_OR_UNAVAILABLE"
     assert report["risk"]["approved"] is False
     assert "MODE_LOCKED_OR_MISMATCH" in report["risk"]["reason_codes"]
+    assert report["intent"]["state"] == "RISK_REJECTED"
+    assert report["intent"]["dispatch"] == "NOT_ATTEMPTED"
     with Session(engine) as session:
         found = session.scalar(
             select(TradeRequest).where(TradeRequest.command_id == str(order.command_id))
         )
-        assert found is None
+        assert found is not None
+        assert found.state == "RISK_REJECTED"

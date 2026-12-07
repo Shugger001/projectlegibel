@@ -4,13 +4,11 @@ from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from apps.api.models import TradeRequest
+from services.demo_integration.journal import DemoJournal, intended_prices
 from services.demo_integration.quality import QuoteSample, measure_export
 from services.demo_integration.reconciliation import reconcile
 from services.demo_integration.round_trip import DemoExport
+from services.execution.intents import record_intent, refuse_dispatch
 from services.mt5_bridge.inventory import Inventory
 from services.news.approval import assess_with_calendar
 from services.risk_engine.schemas import (
@@ -32,23 +30,28 @@ def evaluate(
     export: DemoExport | None = None,
     inventory: Inventory | None = None,
     quotes: tuple[QuoteSample, ...] = (),
+    journal: DemoJournal | None = None,
     journal_position_ids: tuple[int, ...] = (),
     tick_size: Decimal | None = None,
     runtime_mode: str,
     broker_current: bool,
     calendar_current: bool,
+    intent: dict[str, object] | None = None,
 ) -> dict[str, object]:
+    bound_ids = journal.position_ids if journal is not None else journal_position_ids
+    intended = intended_prices(journal) if journal is not None else None
     quality = (
-        measure_export(export, quotes, tick_size=tick_size)
+        measure_export(export, quotes, tick_size=tick_size, intended=intended)
         if export is not None
         else {
             "status": "NO_FILL_EXPORT",
             "fills": [],
+            "versus_submission": [],
             "execution_eligible": False,
         }
     )
     lineage = (
-        reconcile(export, inventory=inventory, journal_position_ids=journal_position_ids)
+        reconcile(export, inventory=inventory, journal_position_ids=bound_ids)
         if export is not None
         else {
             "lineage": "NO_FILL_EXPORT",
@@ -70,6 +73,7 @@ def evaluate(
         "quality": quality,
         "lineage": lineage,
         "reconciliation": "UNVERIFIED",
+        "intent": intent,
         "dispatch": "NOT_ATTEMPTED",
         "execution_eligible": False,
         "live_unlocked": False,
@@ -94,6 +98,7 @@ def assess_candidate(
     export: DemoExport | None = None,
     inventory: Inventory | None = None,
     quotes: tuple[QuoteSample, ...] = (),
+    journal: DemoJournal | None = None,
     journal_position_ids: tuple[int, ...] = (),
     tick_size: Decimal | None = None,
     broker_current: bool = False,
@@ -110,12 +115,11 @@ def assess_candidate(
         source=source,
         now=now,
     )
-    with Session(manager.engine) as session:
-        trade = session.scalar(
-            select(TradeRequest).where(TradeRequest.command_id == str(order.command_id))
-        )
-        if trade is not None:
-            raise RuntimeError("Integrated demo review created a trade request")
+    intent = record_intent(
+        manager.engine, order.command_id, runtime_mode=manager.runtime_mode, now=now
+    )
+    if intent["state"] in ("AWAITING_DISPATCH", "DISPATCH_BLOCKED"):
+        intent = refuse_dispatch(manager.engine, order.command_id, now=now)
     calendar_current = (
         "NEWS_UNAVAILABLE" not in result.reason_codes
         and "CALENDAR_PROVIDER_UNAVAILABLE_OR_INVALID" not in result.reason_codes
@@ -132,9 +136,11 @@ def assess_candidate(
         export=export,
         inventory=inventory,
         quotes=quotes,
+        journal=journal,
         journal_position_ids=journal_position_ids,
         tick_size=tick_size,
         runtime_mode=manager.runtime_mode,
         broker_current=broker_current,
         calendar_current=calendar_current,
+        intent=intent,
     )

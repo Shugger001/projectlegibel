@@ -1,5 +1,6 @@
 """Read-only research diagnostics; no strategy activation or simulation endpoint."""
 
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -8,13 +9,33 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from apps.api.dashboard import require_schema
-from apps.api.models import BacktestRun, ModelStudy, StrategyReplay
+from apps.api.models import BacktestRun, ModelStudy, SafetyControl, StrategyReplay
+from services.research.live_readiness import assess as live_readiness_assess
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class ReplayDiagnostics(BaseModel):
     run_id: int
     report: dict[str, JsonValue]
     execution_eligible: Literal[False] = False
+
+
+class LiveReadiness(BaseModel):
+    phase: Literal[11]
+    status: Literal["LIVE_LOCKED"]
+    live_unlocked: Literal[False]
+    execution_eligible: Literal[False]
+    command_channel_armed: Literal[False]
+    empirical_acceptance: Literal[False]
+    demo_dispatch: str
+    emergency_stop_engaged: bool | None
+    empirical: dict[str, JsonValue]
+    holdout: dict[str, JsonValue] | None
+    framework: dict[str, bool]
+    outstanding_defects: list[str]
+    remaining_risks: list[str]
+    note: str
 
 
 def create_research_router(engine: Engine) -> APIRouter:
@@ -101,5 +122,27 @@ def create_research_router(engine: Engine) -> APIRouter:
             raise
         except Exception:
             raise HTTPException(503, "Model study unavailable") from None
+
+    @router.get("/live-readiness", response_model=LiveReadiness)
+    def live_readiness() -> LiveReadiness:
+        try:
+            with Session(engine) as session:
+                require_schema(session)
+                control = session.get(SafetyControl, 1)
+                engaged = None if control is None else bool(control.engaged)
+            report = live_readiness_assess(
+                holdout_folder=ROOT / ".local/research/exness-ticks",
+                holdout_protocol=ROOT
+                / "configs/research/november-15-20-2026-holdout-archives.json",
+                emergency_stop_engaged=engaged,
+                command_channel_armed=False,
+            )
+            if report.get("live_unlocked") is not False or report.get("status") != "LIVE_LOCKED":
+                raise ValueError("Readiness report cannot unlock live trading")
+            return LiveReadiness.model_validate(report)
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Live-readiness report unavailable") from None
 
     return router
