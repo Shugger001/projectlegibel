@@ -6,6 +6,7 @@ Never places orders or unlocks live trading.
 import argparse
 import json
 import sys
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from services.demo_integration.journal import read_journal  # noqa: E402
+from services.demo_integration.producers import observe_broker  # noqa: E402
 from services.demo_integration.quality import QuoteSample  # noqa: E402
 from services.demo_integration.round_trip import DemoExport  # noqa: E402
 from services.demo_integration.workflow import evaluate  # noqa: E402
@@ -37,8 +39,7 @@ def main() -> int:
     parser.add_argument("--journal-position-id", type=int, action="append", default=[])
     parser.add_argument("--tick-size", type=Decimal)
     parser.add_argument("--runtime-mode", default="LIVE_LOCKED")
-    parser.add_argument("--broker-current", action="store_true")
-    parser.add_argument("--calendar-current", action="store_true")
+    parser.add_argument("--inventory-journal", type=Path)
     args = parser.parse_args()
     try:
         candidate = StrategyDecision.model_validate_json(load_json(args.candidate, 128 * 1024))
@@ -57,6 +58,7 @@ def main() -> int:
             payload = json.loads(load_json(args.quotes, 512 * 1024))
             quotes = tuple(QuoteSample.model_validate(item) for item in payload)
         journal = read_journal(args.journal) if args.journal else None
+        now = datetime.now(UTC)
         report = evaluate(
             candidate=candidate,
             risk=None,
@@ -66,9 +68,13 @@ def main() -> int:
             journal=journal,
             journal_position_ids=tuple(args.journal_position_id),
             tick_size=args.tick_size,
+            now=now,
             runtime_mode=args.runtime_mode,
-            broker_current=args.broker_current,
-            calendar_current=args.calendar_current,
+            broker=observe_broker(
+                now=now,
+                inventory_journal=args.inventory_journal,
+                inventory=inventory,
+            ),
         )
         print(json.dumps(report, indent=2))
         return 2

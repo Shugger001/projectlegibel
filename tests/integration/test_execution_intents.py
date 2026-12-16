@@ -5,8 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from apps.api import models as m
-from services.execution.intents import mark_sent_unacked, record_intent, refuse_dispatch
-from services.execution.recovery import mark_ambiguous, review_inventory
+from services.execution.intents import (
+    mark_sent_unacked,
+    record_intent,
+    refuse_dispatch,
+    snapshot_ledger,
+)
+from services.execution.recovery import mark_ambiguous, review_inventory, snapshot_freeze
 from services.mt5_bridge.inventory import Inventory
 from tests.integration.test_risk import assess
 from tests.integration.test_risk import risk_environment as risk_environment
@@ -35,6 +40,12 @@ def test_approved_locked_intent_is_recorded_and_never_dispatched(risk_environmen
             select(m.TradeRequest).where(m.TradeRequest.command_id == str(data["order"].command_id))
         )
         assert row.state == "DISPATCH_BLOCKED"
+    ledger = snapshot_ledger(engine)
+    assert ledger["status"] == "INTENT_LEDGER"
+    assert ledger["latest"]["state"] == "DISPATCH_BLOCKED"
+    assert ledger["execution_eligible"] is False
+    assert ledger["live_unlocked"] is False
+    assert ledger["dispatch"] == "NOT_ATTEMPTED"
 
 
 def test_ambiguous_unacked_send_engages_stop_and_forbids_retry(risk_environment):
@@ -50,6 +61,12 @@ def test_ambiguous_unacked_send_engages_stop_and_forbids_retry(risk_environment)
     )
     assert outcome["retry_permitted"] is False
     assert outcome["state"] == "AMBIGUOUS"
+    frozen = snapshot_freeze(engine)
+    assert frozen["status"] == "ENTRIES_FROZEN"
+    assert frozen["ambiguous_count"] == 1
+    assert frozen["retry_permitted"] is False
+    assert frozen["execution_eligible"] is False
+    assert frozen["live_unlocked"] is False
     inventory = Inventory(
         login=1,
         server="TEST",

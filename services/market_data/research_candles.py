@@ -144,3 +144,145 @@ def save(result: dict[str, Any], output: Path) -> None:
         os.link(temporary, output)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _locked_file(
+    name: str,
+    *,
+    status: str,
+    symbol: str = "",
+    timeframe: str = "",
+    candle_count: int = 0,
+    source_ticks: int = 0,
+    gap_count: int = 0,
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "status": status,
+        "symbol": symbol,
+        "timeframe": timeframe,
+        "candle_count": candle_count,
+        "source_ticks": source_ticks,
+        "gap_count": gap_count,
+        "session_schedule": "UNVERIFIED",
+        "research_import_eligible": False,
+        "backtest_eligible": False,
+        "execution_eligible": False,
+    }
+
+
+def _metadata_prefix(path: Path) -> dict[str, Any] | None:
+    raw = path.read_bytes()[:65536]
+    marker = b',"candles":'
+    index = raw.find(marker)
+    if index == -1:
+        return None
+    try:
+        payload = json.loads(raw[:index] + b"}")
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def public_summaries(folder: Path) -> dict[str, Any]:
+    locked = {
+        "import": "NOT_ATTEMPTED",
+        "research_import_eligible": False,
+        "backtest_eligible": False,
+        "execution_eligible": False,
+        "live_unlocked": False,
+        "empirical_acceptance": False,
+        "dispatch": "NOT_ATTEMPTED",
+        "session_schedule": "UNVERIFIED",
+        "note": (
+            "Paired research summaries omit empty intervals and do not certify "
+            "sessions, costs, or a backtest."
+        ),
+    }
+    files: list[dict[str, Any]] = []
+    if folder.is_dir():
+        names = sorted(
+            [
+                path
+                for path in folder.iterdir()
+                if path.is_file()
+                and (
+                    path.name.endswith(".coverage.json")
+                    or path.name.endswith("-research.json")
+                )
+            ]
+        )[:20]
+        for path in names:
+            if path.name.endswith(".coverage.json"):
+                raw = path.read_bytes()
+                if len(raw) > 256 * 1024:
+                    files.append(_locked_file(path.name, status="SUMMARIES_UNUSABLE"))
+                    continue
+                try:
+                    payload = json.loads(raw.decode())
+                except (ValueError, UnicodeDecodeError):
+                    files.append(_locked_file(path.name, status="SUMMARIES_UNUSABLE"))
+                    continue
+                gaps = payload.get("interval_gaps")
+                if (
+                    not isinstance(payload, dict)
+                    or not isinstance(payload.get("symbol"), str)
+                    or not isinstance(payload.get("candles"), int)
+                    or payload["candles"] < 0
+                    or not isinstance(gaps, list)
+                    or payload.get("session_schedule") != "UNVERIFIED"
+                    or payload.get("backtest_eligible") is not False
+                    or payload.get("execution_eligible") is not False
+                ):
+                    files.append(_locked_file(path.name, status="SUMMARIES_UNUSABLE"))
+                    continue
+                files.append(
+                    _locked_file(
+                        path.name,
+                        status="COVERAGE_UNVERIFIED",
+                        symbol=payload["symbol"],
+                        timeframe="COVERAGE",
+                        candle_count=payload["candles"],
+                        source_ticks=int(payload.get("source_ticks_accounted") or 0),
+                        gap_count=len(gaps),
+                    )
+                )
+                continue
+            if path.stat().st_size > 8 * 1024 * 1024:
+                files.append(_locked_file(path.name, status="SUMMARIES_UNUSABLE"))
+                continue
+            payload = _metadata_prefix(path)
+            if (
+                payload is None
+                or payload.get("state") != "UNVERIFIED_PAIRED_RESEARCH_SUMMARIES"
+                or not isinstance(payload.get("symbol"), str)
+                or not isinstance(payload.get("timeframe"), str)
+                or not isinstance(payload.get("candle_count"), int)
+                or payload["candle_count"] < 0
+                or payload.get("session_schedule") != "UNVERIFIED"
+                or payload.get("coverage") != "UNVERIFIED"
+                or payload.get("research_import_eligible") is not False
+                or payload.get("backtest_eligible") is not False
+                or payload.get("execution_eligible") is not False
+                or "candles" in payload
+            ):
+                files.append(_locked_file(path.name, status="SUMMARIES_UNUSABLE"))
+                continue
+            files.append(
+                _locked_file(
+                    path.name,
+                    status="UNVERIFIED_PAIRED_RESEARCH_SUMMARIES",
+                    symbol=payload["symbol"],
+                    timeframe=payload["timeframe"],
+                    candle_count=payload["candle_count"],
+                    source_ticks=int(payload.get("source_ticks") or 0),
+                    gap_count=0,
+                )
+            )
+    if not files:
+        status = "NO_STORED_SUMMARIES"
+    elif any(item["status"] == "SUMMARIES_UNUSABLE" for item in files):
+        status = "SUMMARIES_UNUSABLE"
+    else:
+        status = "UNVERIFIED_PAIRED_RESEARCH_SUMMARIES"
+    return {**locked, "status": status, "file_count": len(files), "files": files}

@@ -55,7 +55,7 @@ def create_app(
 
     app = FastAPI(title="Project Legibel", version="0.5.0", lifespan=lifespan)
     app.include_router(create_dashboard_router(db, config))
-    app.include_router(create_research_router(db))
+    app.include_router(create_research_router(db, config))
     app.include_router(create_risk_router(db))
     app.include_router(
         create_calendar_router(

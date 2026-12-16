@@ -10,12 +10,14 @@ def test_locked_runtime_never_dispatches():
         candidate=candidate,
         risk={"approved": False, "reason_codes": ("MODE_LOCKED_OR_MISMATCH",)},
         runtime_mode="LIVE_LOCKED",
-        broker_current=True,
-        calendar_current=True,
     )
     assert report["dispatch"] == "NOT_ATTEMPTED"
     assert report["execution_eligible"] is False
     assert report["live_unlocked"] is False
     assert report["blocked"] is True
-    assert report["broker_evidence"] == "CURRENT"
+    assert report["broker_evidence"] == "STALE_OR_UNAVAILABLE"
+    assert report["calendar_evidence"] == "STALE_OR_UNAVAILABLE"
+    assert report["producers"]["broker"]["execution_eligible"] is False
+    assert report["socratic"]["status"] == "INCOMPLETE"
+    assert report["socratic"]["execution_eligible"] is False
     assert report["reconciliation"] == "UNVERIFIED"

@@ -1495,3 +1495,44 @@ h1 {
 .workflow-row > span.workflow-state.complete {
   color: #6ad9a9;
 }
+
+.socratic-grill {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.socratic-grill p {
+  margin: 0;
+  font-size: 12px;
+  color: #a6b1c5;
+  line-height: 1.6;
+}
+.socratic-grill label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  color: #ccd5e5;
+  line-height: 1.5;
+}
+.socratic-grill textarea,
+.socratic-grill select {
+  background: #151f2d;
+  border: 1px solid #6657d4;
+  color: #edf1fa;
+  border-radius: 4px;
+  padding: 12px;
+  font: inherit;
+}
+.socratic-grill textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+.socratic-grill textarea:focus-visible,
+.socratic-grill select:focus-visible {
+  outline: 3px solid #9db8ee;
+  outline-offset: 4px;
+}
+.socratic-grill button {
+  justify-self: start;
+}

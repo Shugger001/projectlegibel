@@ -4,7 +4,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from services.mt5_bridge.research_exports import inspect_export
+from services.mt5_bridge.research_exports import inspect_export, public_exports
 from tests.market_helpers import NOW
 from tests.unit.test_bridge_transport import pairing
 from tests.unit.test_mt5_bridge import FakeTerminal, profile
@@ -57,6 +57,33 @@ def test_roundtrip_raw_history_is_authenticated_but_never_approved(tmp_path):
         publish(export, path, pairing())
     with pytest.raises(ValueError):
         inspect_export(path, pairing().model_copy(update={"bridge_id": "OTHER"}))
+
+
+def test_public_exports_cannot_import_or_unlock(tmp_path):
+    missing = public_exports(tmp_path / "empty", tmp_path / "missing.json")
+    assert missing["status"] == "PAIRING_UNAVAILABLE"
+    assert missing["import"] == "NOT_ATTEMPTED"
+    assert missing["backtest_eligible"] is False
+    assert missing["live_unlocked"] is False
+    pairing_path = tmp_path / "pairing.json"
+    stored = json.loads(pairing().model_dump_json())
+    stored["secret"] = pairing().secret.get_secret_value()
+    pairing_path.write_text(json.dumps(stored))
+    empty = public_exports(tmp_path / "empty", pairing_path)
+    assert empty["status"] == "NO_STORED_EXPORT"
+    assert empty["execution_eligible"] is False
+    api = HistoryTerminal()
+    export = collect(api, profile(), clock=lambda: NOW)
+    folder = tmp_path / "exports"
+    folder.mkdir()
+    publish(export, folder / "history.zip", pairing())
+    reviewed = public_exports(folder, pairing_path)
+    assert reviewed["status"] == "AUTHENTICATED_RAW_EXPORT_REVIEWED"
+    assert reviewed["import"] == "NOT_ATTEMPTED"
+    assert reviewed["research_import_eligible"] is False
+    assert reviewed["backtest_eligible"] is False
+    assert reviewed["data_rights"] == "UNVERIFIED"
+    assert reviewed["files"][0]["execution_eligible"] is False
 
 
 @pytest.mark.parametrize(

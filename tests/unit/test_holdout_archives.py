@@ -1,6 +1,10 @@
 from zipfile import ZipFile
 
-from services.market_data.holdout_archives import HoldoutArchiveProtocol, inspect_archives
+from services.market_data.holdout_archives import (
+    HoldoutArchiveProtocol,
+    inspect_archives,
+    public_holdout,
+)
 
 
 def protocol(expected=None):
@@ -49,3 +53,24 @@ def test_present_files_are_not_session_complete_or_accepted(tmp_path):
     assert report["session_schedule"] == "UNVERIFIED"
     assert report["research_import_eligible"] is False
     assert report["execution_eligible"] is False
+
+
+def test_public_holdout_skip_cannot_unlock(tmp_path):
+    protocol_path = tmp_path / "protocol.json"
+    protocol_path.write_text(
+        protocol()
+        .model_copy(
+            update={
+                "status": "HOLDOUT_ARCHIVES_SKIPPED",
+                "skipped": True,
+                "skip_reason": "TEST_ONLY skip",
+            }
+        )
+        .model_dump_json()
+    )
+    public = public_holdout(tmp_path, protocol_path)
+    assert public["completeness"] == "OPERATOR_SKIPPED"
+    assert public["empirical_acceptance"] is False
+    assert public["live_unlocked"] is False
+    assert public["backtest_eligible"] is False
+    assert public["dispatch"] == "NOT_ATTEMPTED"

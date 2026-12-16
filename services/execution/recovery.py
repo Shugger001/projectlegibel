@@ -1,9 +1,10 @@
 """Ambiguous-outcome handling. Never retries a command whose broker result is unknown."""
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,53 @@ from services.execution.lifecycle import advance, stored
 from services.execution.states import IntentState
 from services.mt5_bridge.inventory import Inventory
 from services.risk_engine.service import engage_stop
+
+FROZEN_STATES = ("AMBIGUOUS", "STILL_AMBIGUOUS", "RECONCILING")
+UNACKED_STATES = ("DISPATCHED",)
+
+
+def snapshot_freeze(engine: Engine | None = None) -> dict[str, Any]:
+    """Report freeze state. Never retries, sends, or unlocks live trading."""
+    report: dict[str, Any] = {
+        "status": "NO_AMBIGUOUS_INTENTS",
+        "ambiguous_count": 0,
+        "unacked_count": 0,
+        "latest_command_id": None,
+        "latest_state": None,
+        "retry_permitted": False,
+        "execution_eligible": False,
+        "live_unlocked": False,
+        "dispatch": "NOT_ATTEMPTED",
+        "reconciliation": "UNVERIFIED",
+        "note": "Unknown broker outcomes freeze new entries. This report does not retry or send orders.",
+    }
+    if engine is None:
+        return report
+    with Session(engine) as session:
+        ambiguous = session.scalar(
+            select(func.count())
+            .select_from(TradeRequest)
+            .where(TradeRequest.state.in_(FROZEN_STATES))
+        ) or 0
+        unacked = session.scalar(
+            select(func.count())
+            .select_from(TradeRequest)
+            .where(TradeRequest.state.in_(UNACKED_STATES))
+        ) or 0
+        latest = session.scalar(
+            select(TradeRequest)
+            .where(TradeRequest.state.in_((*FROZEN_STATES, *UNACKED_STATES)))
+            .order_by(TradeRequest.id.desc())
+            .limit(1)
+        )
+        report["ambiguous_count"] = int(ambiguous)
+        report["unacked_count"] = int(unacked)
+        if latest is not None:
+            report["latest_command_id"] = latest.command_id
+            report["latest_state"] = latest.state
+        if ambiguous or unacked:
+            report["status"] = "ENTRIES_FROZEN"
+        return report
 
 
 def mark_ambiguous(

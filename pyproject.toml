@@ -10,6 +10,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "httpx2==2.16.0", "ruff==0.17.3", "mypy==2.4.1", "pip-tools==7.6.2"]
+research = ["openbb", "gs-quant"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

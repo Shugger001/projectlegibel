@@ -194,3 +194,61 @@ def inspect_export(path: Path, pairing: Pairing) -> dict[str, Any]:
         "backtest_eligible": False,
         "execution_eligible": False,
     }
+
+
+def public_exports(folder: Path, pairing_path: Path) -> dict[str, Any]:
+    locked = {
+        "import": "NOT_ATTEMPTED",
+        "research_import_eligible": False,
+        "backtest_eligible": False,
+        "execution_eligible": False,
+        "live_unlocked": False,
+        "empirical_acceptance": False,
+        "dispatch": "NOT_ATTEMPTED",
+        "data_rights": "UNVERIFIED",
+        "note": "Authenticated raw export review is not licensed rights, import, or a backtest.",
+    }
+    if not pairing_path.is_file():
+        return {**locked, "status": "PAIRING_UNAVAILABLE", "file_count": 0, "files": []}
+    try:
+        pairing = Pairing.model_validate_json(pairing_path.read_bytes())
+    except Exception:
+        return {**locked, "status": "PAIRING_UNAVAILABLE", "file_count": 0, "files": []}
+    files: list[dict[str, Any]] = []
+    if folder.is_dir():
+        zips = [path for path in sorted(folder.iterdir()) if path.is_file() and path.suffix == ".zip"]
+        for path in zips[:20]:
+            try:
+                reviewed = inspect_export(path, pairing)
+                files.append(
+                    {
+                        "name": path.name,
+                        "status": reviewed["status"],
+                        "symbol_count": len(reviewed["symbols"]),
+                        "rows": reviewed["rows"],
+                        "data_rights": "UNVERIFIED",
+                        "research_import_eligible": False,
+                        "backtest_eligible": False,
+                        "execution_eligible": False,
+                    }
+                )
+            except Exception:
+                files.append(
+                    {
+                        "name": path.name,
+                        "status": "EXPORT_REVIEW_FAILED",
+                        "symbol_count": 0,
+                        "rows": 0,
+                        "data_rights": "UNVERIFIED",
+                        "research_import_eligible": False,
+                        "backtest_eligible": False,
+                        "execution_eligible": False,
+                    }
+                )
+    if not files:
+        status = "NO_STORED_EXPORT"
+    elif all(item["status"] == "AUTHENTICATED_RAW_EXPORT_REVIEWED" for item in files):
+        status = "AUTHENTICATED_RAW_EXPORT_REVIEWED"
+    else:
+        status = "EXPORT_REVIEW_FAILED"
+    return {**locked, "status": status, "file_count": len(files), "files": files}

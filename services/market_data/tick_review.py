@@ -128,3 +128,79 @@ def review(path: Path) -> dict[str, Any]:
             "Stored source hash is provenance metadata, not independent authentication.",
         ],
     }
+
+
+def public_diagnostics(folder: Path) -> dict[str, Any]:
+    locked = {
+        "import": "NOT_ATTEMPTED",
+        "research_import_eligible": False,
+        "backtest_eligible": False,
+        "execution_eligible": False,
+        "live_unlocked": False,
+        "empirical_acceptance": False,
+        "dispatch": "NOT_ATTEMPTED",
+        "session_schedule": "UNVERIFIED",
+        "note": "Stored tick diagnostics are not licensed rights, session coverage, or a backtest.",
+    }
+    files: list[dict[str, Any]] = []
+    if folder.is_dir():
+        paths = sorted(folder.glob("*.raw.diagnostics.json"))[:20]
+        for path in paths:
+            raw = path.read_bytes()
+            if len(raw) > 256 * 1024:
+                files.append(_unusable(path.name))
+                continue
+            try:
+                payload = json.loads(raw.decode())
+            except (ValueError, UnicodeDecodeError):
+                files.append(_unusable(path.name))
+                continue
+            if (
+                not isinstance(payload, dict)
+                or payload.get("state") != "DIAGNOSTICS_ONLY_REVIEW_REQUIRED"
+                or not isinstance(payload.get("symbol"), str)
+                or not isinstance(payload.get("rows"), int)
+                or payload["rows"] < 0
+                or not isinstance(payload.get("conflicting_timestamp_groups"), int)
+                or payload["conflicting_timestamp_groups"] < 0
+                or payload.get("session_schedule") != "UNVERIFIED"
+                or payload.get("research_import_eligible") is not False
+                or payload.get("backtest_eligible") is not False
+                or payload.get("execution_eligible") is not False
+            ):
+                files.append(_unusable(path.name))
+                continue
+            files.append(
+                {
+                    "name": path.name,
+                    "status": "DIAGNOSTICS_ONLY_REVIEW_REQUIRED",
+                    "symbol": payload["symbol"],
+                    "rows": payload["rows"],
+                    "conflicting_timestamp_groups": payload["conflicting_timestamp_groups"],
+                    "session_schedule": "UNVERIFIED",
+                    "research_import_eligible": False,
+                    "backtest_eligible": False,
+                    "execution_eligible": False,
+                }
+            )
+    if not files:
+        status = "NO_STORED_DIAGNOSTICS"
+    elif all(item["status"] == "DIAGNOSTICS_ONLY_REVIEW_REQUIRED" for item in files):
+        status = "DIAGNOSTICS_ONLY_REVIEW_REQUIRED"
+    else:
+        status = "DIAGNOSTICS_UNUSABLE"
+    return {**locked, "status": status, "file_count": len(files), "files": files}
+
+
+def _unusable(name: str) -> dict[str, Any]:
+    return {
+        "name": name,
+        "status": "DIAGNOSTICS_UNUSABLE",
+        "symbol": "",
+        "rows": 0,
+        "conflicting_timestamp_groups": 0,
+        "session_schedule": "UNVERIFIED",
+        "research_import_eligible": False,
+        "backtest_eligible": False,
+        "execution_eligible": False,
+    }

@@ -4,7 +4,12 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from services.execution.commands import ExecutionCommand, sign, verify_command
+from services.execution.commands import (
+    ExecutionCommand,
+    sign,
+    snapshot_channel,
+    verify_command,
+)
 from tests.market_helpers import NOW
 from tests.unit.test_bridge_transport import pairing
 from windows.mt5_execution_bridge.command_handler import handle
@@ -57,3 +62,18 @@ def test_windows_handler_never_contacts_a_broker(tmp_path):
     assert result["broker_contacted"] is False
     assert result["execution_eligible"] is False
     assert result["reason"] == "CHANNEL_NOT_ARMED"
+
+
+def test_channel_snapshot_stays_unarmed(tmp_path):
+    missing = snapshot_channel(tmp_path / "absent.sqlite")
+    assert missing["status"] == "CHANNEL_NOT_ARMED"
+    assert missing["channel_armed"] is False
+    assert missing["broker_contacted"] is False
+    signed, p = command()
+    journal = tmp_path / "commands.sqlite"
+    handle(signed.model_dump_json().encode(), p, journal, NOW)
+    present = snapshot_channel(journal)
+    assert present["journal"] == "PRESENT"
+    assert present["seen_commands"] == 1
+    assert present["dispatched"] is False
+    assert present["live_unlocked"] is False

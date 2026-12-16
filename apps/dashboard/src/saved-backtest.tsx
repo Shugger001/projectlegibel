@@ -38,8 +38,8 @@ export function SavedBacktestPicker({
       value={selected}
       onChange={(event) => onSelect(event.target.value)}
     >
-      <option value="">EURUSD · Nov 2–5</option>
-      <option value="week-two">EURUSD · Nov 10–12</option>
+      <option value="">EURUSD · Nov 2–5 · not accepted</option>
+      <option value="week-two">EURUSD · Nov 10–12 · not accepted</option>
       {runs.map((id) => (
         <option key={id} value={id}>
           Saved run #{id}
