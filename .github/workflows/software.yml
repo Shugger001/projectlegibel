@@ -1,0 +1,27 @@
+name: software
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - run: python -m pip install -r requirements.lock
+      - run: python -m ruff check apps packages services windows database scripts tests
+      - run: python -m ruff format --check apps packages services windows database scripts tests
+      - run: python -m mypy apps/api packages services windows
+      - run: python -m pytest tests/unit -q
+      - run: npm --prefix apps/dashboard ci
+      - run: npm --prefix apps/dashboard test
+      - run: npm --prefix apps/dashboard run typecheck
+      - run: npm --prefix apps/dashboard run build
