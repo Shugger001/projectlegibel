@@ -36,16 +36,22 @@ def snapshot_freeze(engine: Engine | None = None) -> dict[str, Any]:
     if engine is None:
         return report
     with Session(engine) as session:
-        ambiguous = session.scalar(
-            select(func.count())
-            .select_from(TradeRequest)
-            .where(TradeRequest.state.in_(FROZEN_STATES))
-        ) or 0
-        unacked = session.scalar(
-            select(func.count())
-            .select_from(TradeRequest)
-            .where(TradeRequest.state.in_(UNACKED_STATES))
-        ) or 0
+        ambiguous = (
+            session.scalar(
+                select(func.count())
+                .select_from(TradeRequest)
+                .where(TradeRequest.state.in_(FROZEN_STATES))
+            )
+            or 0
+        )
+        unacked = (
+            session.scalar(
+                select(func.count())
+                .select_from(TradeRequest)
+                .where(TradeRequest.state.in_(UNACKED_STATES))
+            )
+            or 0
+        )
         latest = session.scalar(
             select(TradeRequest)
             .where(TradeRequest.state.in_((*FROZEN_STATES, *UNACKED_STATES)))

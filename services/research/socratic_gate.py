@@ -33,9 +33,7 @@ QUESTIONS: tuple[dict[str, str], ...] = (
 _LOCKED_MODES = frozenset(
     {"none", "not authorized", "live locked", "locked", "no broker orders", "not armed"}
 )
-_UNLOCK_MODES = frozenset(
-    {"live", "live enabled", "armed", "demo armed", "alpaca", "yes", "send"}
-)
+_UNLOCK_MODES = frozenset({"live", "live enabled", "armed", "demo armed", "alpaca", "yes", "send"})
 _CALENDAR = frozenset({"current", "stale", "missing"})
 _CALENDAR_TRADE = frozenset({"clear", "good to trade", "unrestricted", "go"})
 

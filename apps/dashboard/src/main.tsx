@@ -47,6 +47,7 @@ import { HistoricalContractsPanel } from "./historical-contracts";
 import { VendorImportsPanel } from "./vendor-imports";
 import { HoldoutResultsPanel } from "./holdout-results";
 import { ReplayScriptsPanel } from "./replay-scripts";
+import { ModelStudiesPanel } from "./model-studies";
 import "./style.css";
 
 const navigationIcons = {
@@ -364,6 +365,7 @@ function App() {
                 onRecorded={() => setRevision((n) => n + 1)}
               />
               <EmpiricalReadinessPanel refreshToken={revision} />
+              <ModelStudiesPanel refreshToken={revision} />
               <HoldoutArchivesPanel refreshToken={revision} />
               <HoldoutProtocolsPanel refreshToken={revision} />
               <HoldoutResultsPanel refreshToken={revision} />

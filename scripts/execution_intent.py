@@ -32,9 +32,7 @@ def main() -> int:
         )
         now = datetime.now(UTC)
         if args.action == "record":
-            result = record_intent(
-                engine, args.command_id, runtime_mode=args.runtime_mode, now=now
-            )
+            result = record_intent(engine, args.command_id, runtime_mode=args.runtime_mode, now=now)
         else:
             result = refuse_dispatch(engine, args.command_id, now=now)
         print(json.dumps(result, indent=2))

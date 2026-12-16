@@ -21,8 +21,6 @@ test("fill quality cannot parse verified reconciliation or live unlock", () => {
     parseFillQuality({ ...valid, reconciliation: "VERIFIED" }),
   );
   assert.throws(() => parseFillQuality({ ...valid, live_unlocked: true }));
-  assert.throws(() =>
-    parseFillQuality({ ...valid, execution_eligible: true }),
-  );
+  assert.throws(() => parseFillQuality({ ...valid, execution_eligible: true }));
   assert.throws(() => parseFillQuality({ ...valid, dispatch: "DISPATCHED" }));
 });

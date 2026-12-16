@@ -46,4 +46,15 @@ The overview Backtest Results card no longer displays hardcoded November simulat
 
 `GET /api/research/historical-contracts` inspects owner-filed statements and create-account screenshots. Specs stay unconfirmed. Statement P&L is not returned.
 
+`GET /api/research/model-studies` lists reserved, evaluated, and failed offline studies without report bodies or P&L. Evaluated remains DRAFT. Inference stays blocked. The leftover November replay TypeScript module was removed so overview cannot display hardcoded P&L.
+
+GitHub Actions workflow `.github/workflows/software.yml` runs unit tests, ruff, mypy, and the dashboard build. It does not run PostgreSQL integration tests and does not constitute empirical acceptance.
+
+### Completion tracks (software vs evidence)
+
+- Research software: implemented and locally verifiable with `scripts/verify.py`. Live remains locked.
+- Empirical/strategy validation: BLOCKED until the eight licensed items are reviewed. Operator skip of November 15–20 is not an accepted holdout.
+- Demo observation: software complete; last Windows telemetry was stale as of late November 2026 until the operator restarts the Tailscale sender.
+- Live trading readiness: 0%. `LIVE_LOCKED`. No auto-enable path.
+
 Outstanding: licensed historical evidence, an authorized live calendar feed, an armed demo dispatch procedure under explicit operator control, recovery drills against a live Windows terminal, and a reviewed live-authorization process. None of those are implied by this phase’s software.

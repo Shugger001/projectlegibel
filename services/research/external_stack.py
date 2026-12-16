@@ -54,7 +54,9 @@ def probe_openbb() -> dict[str, Any]:
     try:
         obb = importlib.import_module("openbb").obb
         namespaces = tuple(
-            name for name in ("equity", "crypto", "economy", "news", "currency") if hasattr(obb, name)
+            name
+            for name in ("equity", "crypto", "economy", "news", "currency")
+            if hasattr(obb, name)
         )
         report["namespaces"] = list(namespaces)
     except Exception:

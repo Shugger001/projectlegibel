@@ -109,9 +109,14 @@ export function SocraticGrill({
       {failed && (
         <p role="alert">Socratic questions unavailable. The grill is closed.</p>
       )}
-      {!failed && !questions && <p role="status">Loading socratic questions…</p>}
+      {!failed && !questions && (
+        <p role="status">Loading socratic questions…</p>
+      )}
       {questions && (
-        <form className="socratic-grill" onSubmit={(event) => void submit(event)}>
+        <form
+          className="socratic-grill"
+          onSubmit={(event) => void submit(event)}
+        >
           <p>
             Research record {recordId}. This identifier is not a broker order.
           </p>
@@ -184,9 +189,7 @@ export function SocraticGrill({
         </form>
       )}
       {reviewError && (
-        <p role="alert">
-          The grill could not be recorded. No order was sent.
-        </p>
+        <p role="alert">The grill could not be recorded. No order was sent.</p>
       )}
       {review && (
         <p role="status">

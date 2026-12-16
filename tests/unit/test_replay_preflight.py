@@ -34,9 +34,7 @@ def test_public_preflight_cannot_grant_availability(tmp_path):
     assert report["availability"] == "UNVERIFIED"
     assert report["backtest_eligible"] is False
     assert report["live_unlocked"] is False
-    (folder / "bad-replay-preflight.json").write_text(
-        json.dumps(preflight(backtest_eligible=True))
-    )
+    (folder / "bad-replay-preflight.json").write_text(json.dumps(preflight(backtest_eligible=True)))
     blocked = public_preflight(folder)
     assert blocked["status"] == "PREFLIGHT_UNUSABLE"
     assert blocked["execution_eligible"] is False

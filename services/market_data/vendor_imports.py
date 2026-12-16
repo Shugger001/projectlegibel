@@ -36,13 +36,16 @@ def _unusable(name: str) -> dict[str, Any]:
 
 
 def _fills_verified(payload: dict[str, Any]) -> int | None:
-    if isinstance(payload.get("actual_fills_verified"), int):
-        return payload["actual_fills_verified"]
+    verified = payload.get("actual_fills_verified")
+    if isinstance(verified, int):
+        return verified
     evidence = payload.get("evidence")
     if isinstance(evidence, list) and evidence and isinstance(evidence[0], dict):
         result = evidence[0].get("result")
-        if isinstance(result, dict) and isinstance(result.get("actual_fills_verified"), int):
-            return result["actual_fills_verified"]
+        if isinstance(result, dict):
+            nested = result.get("actual_fills_verified")
+            if isinstance(nested, int):
+                return nested
     return None
 
 

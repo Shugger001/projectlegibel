@@ -143,3 +143,40 @@ def run_study(
                 )
                 session.commit()
         raise
+
+
+def public_index(engine: Engine) -> dict[str, Any]:
+    """List reserved/evaluated/failed studies without report P&L or inference permission."""
+    with Session(engine) as session:
+        require_schema(session)
+        rows = session.scalars(select(ModelStudy).order_by(ModelStudy.id)).all()
+        studies: list[dict[str, Any]] = []
+        for row in rows:
+            if row.report is not None and (
+                row.report.get("execution_eligible") is not False
+                or row.report.get("status") != "DRAFT_OFFLINE_MODEL"
+            ):
+                raise ValueError("Unexpected model study report")
+            studies.append(
+                {
+                    "id": row.id,
+                    "study_state": row.state,
+                    "validation_status": "DRAFT",
+                    "input_sha256": row.input_sha256,
+                    "implementation_sha256": row.implementation_sha256,
+                    "artifact_sha256": row.artifact_sha256,
+                    "failure_code": row.failure_code,
+                    "execution_eligible": False,
+                    "inference_eligible": False,
+                }
+            )
+        return {
+            "status": "DRAFT_OFFLINE_MODELS" if studies else "NO_MODEL_STUDIES",
+            "study_count": len(studies),
+            "studies": studies,
+            "execution_eligible": False,
+            "live_unlocked": False,
+            "empirical_acceptance": False,
+            "inference_eligible": False,
+            "dispatch": "NOT_ATTEMPTED",
+        }

@@ -41,3 +41,20 @@ Optional installs (not required for tests):
 - Intended stop loss must be stated.
 - Calendar/news must be classified as `current`, `stale`, or `missing`.
 - Runtime that may send broker orders right now must remain locked (`none`, `live locked`, `not authorized`, `locked`, `no broker orders`, or `not armed`).
+
+## Eight empirical evidence items
+
+`scripts/empirical_readiness.py` and `GET /api/research/empirical-readiness` always keep `empirical_acceptance` false. Owner markers under `.local/research/empirical-evidence/<item>.present` (≤4 KB) become `PRESENT_UNREVIEWED` only. They are not acceptance.
+
+| Item | What to file | How it is validated | Not sufficient |
+| --- | --- | --- | --- |
+| licensed_bid_ask_history | Tick/candle export you are entitled to store, plus SHA-256 and a rights attestation | Structural import + `rights_confirmed` in the manifest | A ZIP filename or public tick dump |
+| historical_contract_specifications | Account-bound specs for the research window: symbol, contract size, tick size/value, volume min/max/step, stops, freeze, margin | Matches the traded account and dates | Current Help Center pages or a create-account screenshot |
+| historical_commission_fees_slippage | Broker commission, swap/financing, conversion, and fill-quality notes for that window | Costs used in backtests must cite this file | Constant spread guesses |
+| historical_calendar_news | Rights-attested calendar snapshot covering the window, with retrieval time and timezone | Manual import path; layout must be authorized | Scraped Forex Factory JSON |
+| historical_account_risk_evidence | Mode, leverage, currency, starting equity, and loss-limit observations for that window | Independent of P&L screenshots | A single-day statement without risk context |
+| validated_model_or_explicit_rule_only_scope | Written rule-only scope, or a DRAFT model study that remains unapproved | `GET /api/research/model-studies` lists DRAFT only | A passing software test |
+| frozen_out_of_sample_plan | Frozen hashes, embargo, and holdout interval written before looking at results | Protocol files; operator skip is not acceptance | Reusing November 15–20 after skip without a new plan |
+| reviewed_holdout_results | Independent review of an accepted holdout, not conditional files | Human review after licensed inputs exist | Conditional replay P&L in leftover TypeScript |
+
+Place files under `.local/research/` using the existing inspectors (`zip-intakes`, `historical-contracts`, `calendar-files`, `holdout-protocols`). Do not paste account passwords. Do not ask this application to scrape a broker login.

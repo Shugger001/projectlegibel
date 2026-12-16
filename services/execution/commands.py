@@ -77,9 +77,7 @@ def snapshot_channel(journal: Path | None = None) -> dict[str, object]:
             ).fetchone()[0]
             count = 0
             if exists:
-                count = int(
-                    connection.execute("SELECT count(*) FROM seen_commands").fetchone()[0]
-                )
+                count = int(connection.execute("SELECT count(*) FROM seen_commands").fetchone()[0])
     except sqlite3.Error:
         report["journal"] = "UNREADABLE"
         return report

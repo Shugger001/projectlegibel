@@ -56,9 +56,7 @@ def public_audits(folder: Path) -> dict[str, Any]:
     files: list[dict[str, Any]] = []
     if folder.is_dir():
         paths = sorted(
-            path
-            for path in folder.iterdir()
-            if path.is_file() and _kind(path.name) is not None
+            path for path in folder.iterdir() if path.is_file() and _kind(path.name) is not None
         )[:20]
         for path in paths:
             expected = _kind(path.name)
