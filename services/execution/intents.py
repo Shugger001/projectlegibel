@@ -1,10 +1,10 @@
 """Persist approved intents without placing orders."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,43 @@ from services.execution.states import IntentState
 
 class IntentBlocked(ValueError):
     pass
+
+
+def snapshot_ledger(engine: Engine | None = None) -> dict[str, Any]:
+    """Read stored intents. Never contacts a broker or unlocks live trading."""
+    report: dict[str, Any] = {
+        "status": "NO_INTENTS",
+        "count": 0,
+        "latest": None,
+        "execution_eligible": False,
+        "live_unlocked": False,
+        "dispatch": "NOT_ATTEMPTED",
+        "note": "Stored intents are not broker orders. Dispatch remains unarmed.",
+    }
+    if engine is None:
+        return report
+    with Session(engine) as session:
+        count = session.scalar(select(func.count()).select_from(TradeRequest)) or 0
+        row = session.scalar(select(TradeRequest).order_by(TradeRequest.id.desc()).limit(1))
+        report["count"] = int(count)
+        if row is None:
+            return report
+        requested = row.requested_at
+        if requested is not None and requested.tzinfo is None:
+            requested = requested.replace(tzinfo=UTC)
+        report.update(
+            status="INTENT_LEDGER",
+            latest={
+                "command_id": row.command_id,
+                "state": row.state,
+                "mode": row.mode,
+                "symbol": row.symbol,
+                "requested_at": requested.astimezone(UTC).isoformat() if requested else None,
+                "execution_eligible": False,
+                "live_unlocked": False,
+            },
+        )
+        return report
 
 
 def _symbol(payload: dict[str, Any] | None) -> str:

@@ -53,6 +53,40 @@ def sign(command: ExecutionCommand, pairing: Pairing) -> ExecutionCommand:
     return command.model_copy(update={"signature": digest(command, pairing)})
 
 
+def snapshot_channel(journal: Path | None = None) -> dict[str, object]:
+    """Read the command journal. Never verifies an envelope or contacts a broker."""
+    report: dict[str, object] = {
+        "status": "CHANNEL_NOT_ARMED",
+        "channel_armed": False,
+        "journal": "MISSING",
+        "seen_commands": 0,
+        "dispatched": False,
+        "broker_contacted": False,
+        "execution_eligible": False,
+        "live_unlocked": False,
+        "dispatch": "NOT_ATTEMPTED",
+        "reason": "CHANNEL_NOT_ARMED",
+        "note": "Envelope authentication does not arm the Windows execution channel.",
+    }
+    if journal is None or not journal.is_file():
+        return report
+    try:
+        with sqlite3.connect(f"file:{journal}?mode=ro", uri=True, timeout=2) as connection:
+            exists = connection.execute(
+                "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='seen_commands'"
+            ).fetchone()[0]
+            count = 0
+            if exists:
+                count = int(
+                    connection.execute("SELECT count(*) FROM seen_commands").fetchone()[0]
+                )
+    except sqlite3.Error:
+        report["journal"] = "UNREADABLE"
+        return report
+    report.update(journal="PRESENT", seen_commands=count)
+    return report
+
+
 def verify_command(
     raw: bytes,
     pairing: Pairing,

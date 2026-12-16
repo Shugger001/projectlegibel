@@ -38,7 +38,7 @@ The command validates and assesses a supplied file; it does not persist/import e
 
 ## Remaining Phase 8 work
 
-Persistent imported snapshots/coverage and revision audits are implemented. Dashboard availability/reason reporting is implemented. The central risk NewsEvidence adapter and provenance/availability binding are implemented. Authorized live-provider retrieval/refresh and empirical provider validation remain unavailable. Authorized Forex Factory access or another permitted source is an external requirement. No genuine calendar events have been loaded and no news clearance has been fabricated.
+Persistent imported snapshots/coverage and revision audits are implemented. Dashboard availability/reason reporting is implemented. The central risk NewsEvidence adapter and provenance/availability binding are implemented. Authorized live-provider retrieval/refresh and empirical provider validation remain unavailable. Authorized Forex Factory access or another permitted source is an external requirement. `GET /api/research/calendar-files` inspects local JSON without fetching a site, importing a dump, or copying event titles. A Forex Factory–shaped array is `UNAUTHORIZED_LAYOUT` and is not a rights-attested snapshot.
 
 ## Persistent local imports and read-only status
 

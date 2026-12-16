@@ -91,6 +91,29 @@ def inspect_archives(folder: Path, protocol: HoldoutArchiveProtocol) -> dict[str
     }
 
 
+def public_holdout(folder: Path, protocol_path: Path) -> dict[str, Any]:
+    report = inspect_protocol_file(folder, protocol_path)
+    return {
+        "status": report["status"],
+        "completeness": report["completeness"],
+        "symbol": report["symbol"],
+        "holdout_start_utc": report["holdout_start_utc"],
+        "holdout_end_exclusive_utc": report["holdout_end_exclusive_utc"],
+        "required_count": len(report["required"]),
+        "missing_count": len(report["missing"]),
+        "skipped": bool(report["skipped"]),
+        "skip_reason": report.get("skip_reason"),
+        "session_schedule": "UNVERIFIED",
+        "research_import_eligible": False,
+        "backtest_eligible": False,
+        "execution_eligible": False,
+        "empirical_acceptance": False,
+        "live_unlocked": False,
+        "dispatch": "NOT_ATTEMPTED",
+        "note": report["note"],
+    }
+
+
 def inspect_protocol_file(folder: Path, protocol_path: Path) -> dict[str, Any]:
     raw = protocol_path.read_bytes()
     if len(raw) > 128 * 1024:

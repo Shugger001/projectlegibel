@@ -48,7 +48,6 @@ def test_integrated_review_uses_current_evidence_without_dispatch(environment):
         archive=archive,
         source=source,
         now=data["now"],
-        broker_current=False,
     )
     assert report["dispatch"] == "NOT_ATTEMPTED"
     assert report["execution_eligible"] is False
@@ -59,6 +58,8 @@ def test_integrated_review_uses_current_evidence_without_dispatch(environment):
     assert "MODE_LOCKED_OR_MISMATCH" in report["risk"]["reason_codes"]
     assert report["intent"]["state"] == "RISK_REJECTED"
     assert report["intent"]["dispatch"] == "NOT_ATTEMPTED"
+    assert report["socratic"]["status"] == "INCOMPLETE"
+    assert report["socratic"]["execution_eligible"] is False
     with Session(engine) as session:
         found = session.scalar(
             select(TradeRequest).where(TradeRequest.command_id == str(order.command_id))

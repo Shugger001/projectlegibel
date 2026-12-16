@@ -22,6 +22,31 @@ import { ReviewLogPanel } from "./review-log";
 import { RuntimePanel } from "./runtime";
 import { ResearchDashboard } from "./research-dashboard";
 import { LiveReadinessPanel } from "./live-readiness";
+import { ExternalStackPanel } from "./external-stack";
+import { SocraticGrill } from "./socratic-grill";
+import { IntentLedgerPanel } from "./intent-ledger";
+import { EmpiricalReadinessPanel } from "./empirical-readiness";
+import { FillQualityPanel } from "./fill-quality";
+import { DispatchFreezePanel } from "./dispatch-freeze";
+import { CalendarFilesPanel } from "./calendar-files";
+import { CommandChannelPanel } from "./command-channel";
+import { HoldoutArchivesPanel } from "./holdout-archives";
+import { ObservationProducersPanel } from "./observation-producers";
+import { BrokerExportsPanel } from "./broker-exports";
+import { TickDiagnosticsPanel } from "./tick-diagnostics";
+import { ZipIntakesPanel } from "./zip-intakes";
+import { ResearchSummariesPanel } from "./research-summaries";
+import { EvidenceNeededPanel } from "./evidence-needed";
+import { HoldoutProtocolsPanel } from "./holdout-protocols";
+import { SessionSelectionPanel } from "./session-selection";
+import { ReplayPreflightPanel } from "./replay-preflight";
+import { QuoteAuditsPanel } from "./quote-audits";
+import { ConditionalReplaysPanel } from "./conditional-replays";
+import { BrokerNotesPanel } from "./broker-notes";
+import { HistoricalContractsPanel } from "./historical-contracts";
+import { VendorImportsPanel } from "./vendor-imports";
+import { HoldoutResultsPanel } from "./holdout-results";
+import { ReplayScriptsPanel } from "./replay-scripts";
 import "./style.css";
 
 const navigationIcons = {
@@ -232,25 +257,41 @@ function App() {
               {["health", "market"].includes(page) && <BridgeStatusPanel />}
               {["health", "activity"].includes(page) && <InventoryPanel />}
               {["health", "activity"].includes(page) && <ReviewLogPanel />}
+              {page === "activity" && (
+                <>
+                  <IntentLedgerPanel refreshToken={revision} />
+                  <FillQualityPanel refreshToken={revision} />
+                </>
+              )}
             </>
           )}
           {page === "health" && (
             <>
               <RuntimePanel />
+              <CommandChannelPanel refreshToken={revision} />
+              <DispatchFreezePanel refreshToken={revision} />
+              <HoldoutArchivesPanel refreshToken={revision} />
               <LiveReadinessPanel refreshToken={revision} />
             </>
           )}
           {page === "market" && (
-            <div className="notice">
-              <strong>Market observation safety</strong>
-              <p>
-                The demo panel shows only fresh broker observations. Stored
-                references below are not a live price feed or trading approval.
-              </p>
-            </div>
+            <>
+              <div className="notice">
+                <strong>Market observation safety</strong>
+                <p>
+                  The demo panel shows only fresh broker observations. Stored
+                  references below are not a live price feed or trading
+                  approval.
+                </p>
+              </div>
+              <ObservationProducersPanel refreshToken={revision} />
+            </>
           )}
           {page === "calendar" && (
-            <CalendarStatusPanel key={page} refreshToken={revision} />
+            <>
+              <CalendarStatusPanel key={page} refreshToken={revision} />
+              <CalendarFilesPanel refreshToken={revision} />
+            </>
           )}
           {page === "risk" && (
             <>
@@ -292,6 +333,9 @@ function App() {
               </dl>
             </section>
           )}
+          {page === "settings" && (
+            <ExternalStackPanel refreshToken={revision} />
+          )}
           {(page === "settings" || page === "risk") && currentView && (
             <Configuration values={currentView.configuration} />
           )}
@@ -314,11 +358,37 @@ function App() {
             <p className="loading-records">Loading stored records…</p>
           )}
           {page === "laboratory" && (
-            <p className="research-note">
-              Research objective: 70–80% win rate. No measured result supports
-              this objective yet. Net expectancy, costs, drawdown and sample
-              size must accompany future results.
-            </p>
+            <>
+              <SocraticGrill
+                refreshToken={revision}
+                onRecorded={() => setRevision((n) => n + 1)}
+              />
+              <EmpiricalReadinessPanel refreshToken={revision} />
+              <HoldoutArchivesPanel refreshToken={revision} />
+              <HoldoutProtocolsPanel refreshToken={revision} />
+              <HoldoutResultsPanel refreshToken={revision} />
+              <ReplayScriptsPanel refreshToken={revision} />
+              <BrokerExportsPanel refreshToken={revision} />
+              <TickDiagnosticsPanel refreshToken={revision} />
+              <ZipIntakesPanel refreshToken={revision} />
+              <ResearchSummariesPanel refreshToken={revision} />
+              <SessionSelectionPanel refreshToken={revision} />
+              <ReplayPreflightPanel refreshToken={revision} />
+              <QuoteAuditsPanel refreshToken={revision} />
+              <ConditionalReplaysPanel refreshToken={revision} />
+              <BrokerNotesPanel refreshToken={revision} />
+              <HistoricalContractsPanel refreshToken={revision} />
+              <VendorImportsPanel refreshToken={revision} />
+              <EvidenceNeededPanel refreshToken={revision} />
+              <LiveReadinessPanel refreshToken={revision} />
+              <ExternalStackPanel refreshToken={revision} />
+              <p className="research-note">
+                Research objective: 70–80% win rate. No measured result supports
+                this objective yet. Net expectancy, costs, drawdown and sample
+                size must accompany future results. OpenBB, GS Quant, local
+                skills and paper Alpaca cannot dispatch or unlock live trading.
+              </p>
+            </>
           )}
         </main>
         <footer>

@@ -1,6 +1,6 @@
 # Proposed architecture
 
-Phases 1–8 implement the API, persistence, dashboard, historical imports, baseline research, independent risk/safety, backtesting software, offline ML software and calendar policy. The execution framework records intents and authenticates demo command envelopes without arming the broker channel. Real broker/news/model producers, licensed empirical evidence and live authorization remain unfinished. See PHASE_5_VERIFICATION.md, RISK_MANAGEMENT.md and EXECUTION_FRAMEWORK.md.
+Phases 1–8 implement the API, persistence, dashboard, historical imports, baseline research, independent risk/safety, backtesting software, offline ML software and calendar policy. The execution framework records intents and authenticates demo command envelopes without arming the broker channel. Observation producers report whether Windows inventory and a stored calendar snapshot are currently fresh; they do not fetch a live news feed or place orders. A socratic research grill can pass without becoming dispatch permission. Licensed empirical evidence and live authorization remain unfinished. See PHASE_5_VERIFICATION.md, RISK_MANAGEMENT.md and EXECUTION_FRAMEWORK.md.
 
 ## Repository layout
 

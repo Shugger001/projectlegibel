@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from services.market_data.exness_ticks import stage
-from services.market_data.research_candles import build, save
+from services.market_data.research_candles import build, public_summaries, save
 from tests.unit.test_exness_tick_staging import HEADER, ROW, archive
 
 
@@ -74,6 +74,38 @@ def test_strategy_timeframes_use_original_ticks(tmp_path, minutes):
     assert result["source_ticks"] == 2 and result["candle_count"] == 2
     assert result["candles"][0]["closed_at"].endswith(f"00:{minutes:02d}:00+00:00")
     assert result["candles"][1]["opened_at"].endswith("00:05:00+00:00")
+
+
+def test_public_summaries_omit_candles_and_cannot_unlock(tmp_path):
+    empty = public_summaries(tmp_path / "missing")
+    assert empty["status"] == "NO_STORED_SUMMARIES"
+    assert empty["import"] == "NOT_ATTEMPTED"
+    assert empty["live_unlocked"] is False
+    result = aggregate(tmp_path, ROW * 2)
+    folder = tmp_path / "summaries"
+    folder.mkdir()
+    save(result, folder / "EURUSD-2026-10.m15-research.json")
+    (folder / "EURUSD-2026-10.coverage.json").write_text(
+        '{"symbol":"EURUSD","candles":1,"interval_gaps":[],'
+        '"session_schedule":"UNVERIFIED","backtest_eligible":false,'
+        '"execution_eligible":false}'
+    )
+    report = public_summaries(folder)
+    assert report["status"] == "UNVERIFIED_PAIRED_RESEARCH_SUMMARIES"
+    assert report["file_count"] == 2
+    assert all("candles" not in item for item in report["files"])
+    assert report["backtest_eligible"] is False
+    assert report["session_schedule"] == "UNVERIFIED"
+    (folder / "BAD-research.json").write_text(
+        '{"schema_version":1,"state":"UNVERIFIED_PAIRED_RESEARCH_SUMMARIES",'
+        '"symbol":"EURUSD","timeframe":"M15","candle_count":1,'
+        '"session_schedule":"UNVERIFIED","coverage":"UNVERIFIED",'
+        '"research_import_eligible":false,"backtest_eligible":true,'
+        '"execution_eligible":false,"candles":[]}'
+    )
+    blocked = public_summaries(folder)
+    assert blocked["status"] == "SUMMARIES_UNUSABLE"
+    assert blocked["live_unlocked"] is False
 
 
 @pytest.mark.parametrize("minutes", [0, 2, 60, True])

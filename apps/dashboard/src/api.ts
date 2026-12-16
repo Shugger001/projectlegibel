@@ -94,6 +94,21 @@ export async function getJSON(
     throw Error("Data unavailable");
   return response.json();
 }
+export async function postJSON(
+  url: string,
+  body: unknown,
+  signal: AbortSignal,
+): Promise<unknown> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+    cache: "no-store",
+  });
+  if (!response.ok) throw Error("Data unavailable");
+  return response.json();
+}
 export function display(value: Value | undefined, field: string): string {
   if (value === null || value === undefined) return "Unavailable";
   if (typeof value === "boolean") return value ? "Yes" : "No";

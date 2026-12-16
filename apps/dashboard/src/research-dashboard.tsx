@@ -1,12 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { type MouseEvent, useState } from "react";
 import { SavedBacktest, SavedBacktestPicker } from "./saved-backtest";
-import { novemberReplay, novemberWeekTwoReplay } from "./november-replay";
-
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
 
 function focusBacktest(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
@@ -14,52 +7,10 @@ function focusBacktest(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function ResearchDashboard() {
-  const [scenario, setScenario] = useState(1);
   const [savedRun, setSavedRun] = useState("");
-  const chart = useRef<HTMLCanvasElement>(null);
   const weekTwo = savedRun === "week-two";
   const databaseRun = weekTwo ? "" : savedRun;
   const sessionDates = weekTwo ? "Nov 10–12, 2026" : "Nov 2–5, 2026";
-  const scenarios = weekTwo ? novemberWeekTwoReplay : novemberReplay;
-  const run = scenarios[scenario];
-
-  useEffect(() => {
-    const canvas = chart.current;
-    const context = canvas?.getContext("2d");
-    if (!canvas || !context) return;
-    const draw = () => {
-      const { width, height } = canvas.getBoundingClientRect();
-      if (!width || !height) return;
-      const scale = window.devicePixelRatio || 1;
-      canvas.width = width * scale;
-      canvas.height = height * scale;
-      context.scale(scale, scale);
-      const low = Math.min(...run.curve);
-      const high = Math.max(...run.curve);
-      const x = (index: number) => 4 + (index * (width - 8)) / run.trades;
-      const y = (value: number) =>
-        8 + ((high - value) * (height - 16)) / (high - low || 1);
-      context.strokeStyle = "#253146";
-      for (let line = 1; line < 5; line++) {
-        context.beginPath();
-        context.moveTo(0, (line * height) / 5);
-        context.lineTo(width, (line * height) / 5);
-        context.stroke();
-      }
-      context.strokeStyle = "#8c70ff";
-      context.lineWidth = 2;
-      context.beginPath();
-      run.curve.forEach((value, index) => {
-        if (index === 0) context.moveTo(x(index), y(value));
-        else context.lineTo(x(index), y(value));
-      });
-      context.stroke();
-    };
-    const observer = new ResizeObserver(draw);
-    observer.observe(canvas);
-    draw();
-    return () => observer.disconnect();
-  }, [run, savedRun]);
 
   return (
     <div className="research-grid">
@@ -95,51 +46,27 @@ export function ResearchDashboard() {
           <SavedBacktest key={databaseRun} id={databaseRun} />
         ) : (
           <>
-            <div className="replay-options">
-              {" "}
-              <select
-                aria-label="Adverse slippage per side"
-                value={scenario}
-                onChange={(event) => setScenario(Number(event.target.value))}
-              >
-                {scenarios.map(({ ticks }, index) => (
-                  <option key={ticks} value={index}>
-                    {ticks} {ticks === 1 ? "tick" : "ticks"}/side
-                  </option>
-                ))}
-              </select>
-            </div>
+            <p role="status">
+              Hardcoded November P&amp;L is not shown. Conditional holdout
+              windows stay not accepted. Open the strategy laboratory for locked
+              inspections.
+            </p>
             <dl className="replay-metrics">
               <div>
-                <dt>Net P&amp;L</dt>
-                <dd className="replay-loss">{usd.format(Number(run.pnl))}</dd>
+                <dt>Window</dt>
+                <dd>EURUSD M5 · {sessionDates} UTC</dd>
               </div>
               <div>
-                <dt>Simulated trades</dt>
-                <dd>{run.trades}</dd>
+                <dt>P&amp;L</dt>
+                <dd>Not returned</dd>
               </div>
               <div>
-                <dt>Max drawdown</dt>
-                <dd>{usd.format(Number(run.drawdown))}</dd>
+                <dt>Acceptance</dt>
+                <dd>Not accepted</dd>
               </div>
             </dl>
-            <p className="replay-legend">
-              <span /> Simulated P&amp;L
-            </p>
-            <canvas
-              ref={chart}
-              role="img"
-              aria-label={`Cumulative simulated P&L through ${run.trades} closed trades, ending at ${usd.format(Number(run.pnl))}`}
-            />
-            <div className="chart-axis" aria-hidden="true">
-              <span>0</span>
-              {[1, 2, 3, 4].map((step) => (
-                <span key={step}>{Math.round((run.trades * step) / 5)}</span>
-              ))}
-              <span>{run.trades} trades</span>
-            </div>
             <p className="replay-caption">
-              EURUSD M5 · {sessionDates} UTC · Conditional simulation
+              <a href="#laboratory">Strategy laboratory →</a>
             </p>
           </>
         )}
@@ -167,28 +94,28 @@ export function ResearchDashboard() {
               "↗",
               "Market data",
               "Exness EURUSD bid/ask archive",
-              "Complete",
+              "Unverified",
               "#market",
             ],
             [
               "◎",
               "Strategy research",
               "Five-minute replay rules",
-              "Complete",
+              "Research only",
               "#laboratory",
             ],
             [
               "▥",
               "Backtest",
-              `${run.trades} simulated trades`,
-              "Complete",
-              "#backtest-results",
+              "Conditional holdout not accepted",
+              "Not accepted",
+              "#laboratory",
             ],
             [
               "↔",
               "Fill reconciliation",
               "Broker order and deal evidence",
-              "Pending",
+              "Unverified",
               "#activity",
             ],
           ].map(([icon, label, detail, status, href], index) => (
@@ -196,7 +123,6 @@ export function ResearchDashboard() {
               key={label}
               href={href}
               className="dashboard-list-row workflow-row"
-              onClick={href === "#backtest-results" ? focusBacktest : undefined}
             >
               <span
                 className={`activity-mark activity-mark-${index}`}
@@ -208,15 +134,7 @@ export function ResearchDashboard() {
                 <strong>{label}</strong>
                 <small>{detail}</small>
               </span>
-              <span
-                className={
-                  status === "Complete"
-                    ? "workflow-state complete"
-                    : "workflow-state"
-                }
-              >
-                {status}
-              </span>
+              <span className="workflow-state">{status}</span>
             </a>
           ))
         )}
@@ -231,8 +149,8 @@ export function ResearchDashboard() {
             databaseRun
               ? `Saved backtest #${databaseRun}`
               : "EURUSD M5 holdout",
-            databaseRun ? "Report" : sessionDates,
-            "#backtest-results",
+            databaseRun ? "Report" : "Not accepted",
+            databaseRun ? "#backtest-results" : "#laboratory",
           ],
           ["Strategy replays", "Research", "#laboratory"],
           ["Model studies", "Research", "#laboratory"],

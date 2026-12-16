@@ -35,6 +35,10 @@ def test_every_view_reads_empty_database_and_never_enables_trading(
             assert set(data["collections"]) == set(VIEWS[view])
             assert all(v["records"] == [] for v in data["collections"].values())
             assert "database_url" not in data["configuration"]
+            assert "alpaca_api_key" not in data["configuration"]
+            assert "alpaca_secret_key" not in data["configuration"]
+            assert data["configuration"]["openbb"].startswith("Optional research import")
+            assert data["configuration"]["alpaca_keys"].startswith("not configured")
         assert client.get("/api/records/unknown").status_code == 404
         assert client.get("/api/views/unknown").status_code == 404
         for query in ["limit=0", "limit=101", "before=0", "before=abc"]:

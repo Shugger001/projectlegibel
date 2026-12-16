@@ -365,6 +365,12 @@ def create_dashboard_router(engine: Engine, config: Settings) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["read-only dashboard"])
 
     def public_configuration() -> dict[str, str]:
+        alpaca_keys = bool(
+            (config.alpaca_api_key.get_secret_value() if config.alpaca_api_key else "").strip()
+            and (
+                config.alpaca_secret_key.get_secret_value() if config.alpaca_secret_key else ""
+            ).strip()
+        )
         return {
             "operating_mode": config.trading_mode,
             "maximum_intended_trade_risk_percent": str(config.max_risk_per_trade_percent),
@@ -373,6 +379,19 @@ def create_dashboard_router(engine: Engine, config: Settings) -> APIRouter:
             "daily_reset_timezone": "UTC (planned risk policy)",
             "risk_enforcement": "Independent risk module implemented; broker/account/news integration unavailable",
             "news_windows": "Not active — calendar provider unavailable",
+            "openbb": "Optional research import — not a live feed or licensed evidence",
+            "gs_quant": "Optional research import — not a risk engine or live unlock",
+            "agent_skills": "Local SKILL.md prompts — cannot dispatch",
+            "alpaca_paper_trade": (
+                "true — paper observation only"
+                if config.alpaca_paper_trade
+                else "false — live refused"
+            ),
+            "alpaca_keys": (
+                "present (secret withheld) — GET observation only; orders refused"
+                if alpaca_keys
+                else "not configured — paper observation unwired; orders refused"
+            ),
             "configuration_changes": "Read-only — authenticated, audited editing pending",
         }
 

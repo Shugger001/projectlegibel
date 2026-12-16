@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     max_drawdown_percent: Decimal = Field(default=Decimal("10"), gt=0, le=100)
     api_host: Literal["127.0.0.1"] = "127.0.0.1"
     api_port: int = Field(default=8000, ge=1024, le=65535)
+    alpaca_api_key: SecretStr | None = None
+    alpaca_secret_key: SecretStr | None = None
+    alpaca_paper_trade: bool = True
 
     @field_validator("database_url")
     @classmethod
