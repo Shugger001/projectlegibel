@@ -22,9 +22,7 @@ def test_public_protocols_cannot_accept_results(tmp_path):
     assert empty["empirical_acceptance"] is False
     folder = tmp_path / "ticks"
     folder.mkdir()
-    (folder / "november-2026-week2-m5-holdout-protocol.json").write_text(
-        json.dumps(protocol())
-    )
+    (folder / "november-2026-week2-m5-holdout-protocol.json").write_text(json.dumps(protocol()))
     report = public_protocols(folder)
     assert report["status"] == "HOLDOUT_PROTOCOLS_FROZEN"
     assert report["files"][0]["required_archive_count"] == 1

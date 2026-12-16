@@ -206,10 +206,7 @@ def public_summaries(folder: Path) -> dict[str, Any]:
                 path
                 for path in folder.iterdir()
                 if path.is_file()
-                and (
-                    path.name.endswith(".coverage.json")
-                    or path.name.endswith("-research.json")
-                )
+                and (path.name.endswith(".coverage.json") or path.name.endswith("-research.json"))
             ]
         )[:20]
         for path in names:

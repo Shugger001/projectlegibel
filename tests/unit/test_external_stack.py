@@ -34,7 +34,14 @@ def test_alpaca_order_tool_is_always_refused():
     refused = refuse_alpaca_order()
     assert refused["status"] == "CHANNEL_NOT_ARMED"
     assert refused["orders"] == "REFUSED"
-    reply = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "alpaca_submit_order"}})
+    reply = handle(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": "alpaca_submit_order"},
+        }
+    )
     assert reply is not None
     assert reply["result"]["isError"] is True
 

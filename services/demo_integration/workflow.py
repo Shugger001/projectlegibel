@@ -158,12 +158,8 @@ def assess_candidate(
         journal_position_ids=journal_position_ids,
         tick_size=tick_size,
         runtime_mode=manager.runtime_mode,
-        broker=observe_broker(
-            now=now, inventory_journal=inventory_journal, inventory=inventory
-        ),
-        calendar=observe_calendar(
-            now=now, engine=manager.engine, archive=archive, source=source
-        ),
+        broker=observe_broker(now=now, inventory_journal=inventory_journal, inventory=inventory),
+        calendar=observe_calendar(now=now, engine=manager.engine, archive=archive, source=source),
         socratic=inspect_socratic(
             socratic_store
             or Path(__file__).resolve().parents[2] / ".local/research/socratic-reviews",

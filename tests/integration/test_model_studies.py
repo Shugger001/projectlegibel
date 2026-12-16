@@ -80,6 +80,18 @@ def test_release_is_idempotent_read_only_and_rejects_changed_inputs(environment,
         report = response.json()["report"]
         assert report["study_state"] == "EVALUATED" and report["validation_status"] == "DRAFT"
         assert report["execution_eligible"] is False
+        listed = client.get("/api/research/model-studies")
+        assert listed.status_code == 200
+        body = listed.json()
+        assert body["execution_eligible"] is False
+        assert body["inference_eligible"] is False
+        assert body["live_unlocked"] is False
+        assert body["dispatch"] == "NOT_ATTEMPTED"
+        assert all("result" not in item and "net_pnl" not in item for item in body["studies"])
+        assert any(
+            item["id"] == identifier and item["study_state"] == "EVALUATED"
+            for item in body["studies"]
+        )
         assert client.get("/api/research/model-studies/2147483647/report").status_code == 404
     payload = json.loads(source.read_text())
     payload["target_description"] += " changed"

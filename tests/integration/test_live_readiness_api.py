@@ -153,6 +153,11 @@ def test_live_readiness_endpoint_cannot_unlock_trading(database):
         assert stack.json()["live_unlocked"] is False
         assert stack.json()["execution_eligible"] is False
         assert stack.json()["libraries"]["alpaca"]["orders"] == "REFUSED"
+        studies = client.get("/api/research/model-studies")
+        assert studies.status_code == 200
+        assert studies.json()["execution_eligible"] is False
+        assert studies.json()["inference_eligible"] is False
+        assert studies.json()["live_unlocked"] is False
         questions = client.get("/api/research/socratic-gate")
         assert questions.status_code == 200
         assert questions.json()["execution_eligible"] is False

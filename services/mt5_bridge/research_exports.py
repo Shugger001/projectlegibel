@@ -216,7 +216,9 @@ def public_exports(folder: Path, pairing_path: Path) -> dict[str, Any]:
         return {**locked, "status": "PAIRING_UNAVAILABLE", "file_count": 0, "files": []}
     files: list[dict[str, Any]] = []
     if folder.is_dir():
-        zips = [path for path in sorted(folder.iterdir()) if path.is_file() and path.suffix == ".zip"]
+        zips = [
+            path for path in sorted(folder.iterdir()) if path.is_file() and path.suffix == ".zip"
+        ]
         for path in zips[:20]:
             try:
                 reviewed = inspect_export(path, pairing)

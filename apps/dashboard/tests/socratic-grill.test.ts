@@ -44,9 +44,7 @@ test("socratic questions cannot unlock live trading", () => {
 
 test("a passed grill still cannot dispatch", () => {
   assert.equal(parseSocraticReview(review).execution_eligible, false);
-  assert.throws(() =>
-    parseSocraticReview({ ...review, live_unlocked: true }),
-  );
+  assert.throws(() => parseSocraticReview({ ...review, live_unlocked: true }));
   assert.throws(() =>
     parseSocraticReview({ ...review, execution_eligible: true }),
   );

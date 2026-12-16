@@ -2,7 +2,7 @@
 
 Risk-controlled forex research and execution platform for macOS with a separate read-only Windows MT5 demo bridge.
 
-**Research workflows, read-only Exness demo telemetry, a standalone MT5 demo execution test, integrated fill review, and a locked execution framework are implemented. The framework records intents, refuses dispatch, observes whether broker inventory and stored calendar snapshots are currently fresh, and requires a socratic research grill that still cannot place orders. OpenBB, GS Quant, local agent skills and paper Alpaca observation are wired as research adapters; Alpaca orders stay refused. Live trading remains locked.**
+**Research workflows, read-only Exness demo telemetry, a standalone MT5 demo execution test, integrated fill review, and a locked execution framework are implemented. The framework records intents, refuses dispatch, observes whether broker inventory and stored calendar snapshots are currently fresh, and requires a socratic research grill that still cannot place orders. OpenBB, GS Quant, local agent skills and paper Alpaca observation are wired as research adapters; Alpaca orders stay refused. Offline model studies are listed as DRAFT only. Live trading remains locked.**
 
 ## Run locally
 

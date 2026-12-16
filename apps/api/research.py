@@ -18,6 +18,7 @@ from services.demo_integration.stored_review import public_review
 from services.execution.commands import snapshot_channel
 from services.execution.intents import snapshot_ledger
 from services.execution.recovery import snapshot_freeze
+from services.machine_learning.studies import public_index as public_model_studies
 from services.market_data.broker_notes import public_notes
 from services.market_data.conditional_replays import public_replays
 from services.market_data.evidence_needed import public_needed
@@ -175,6 +176,28 @@ def create_research_router(engine: Engine, settings: Settings | None = None) -> 
         except Exception:
             raise HTTPException(503, "Model study unavailable") from None
 
+    @router.get("/model-studies")
+    def model_studies() -> dict[str, JsonValue]:
+        try:
+            report = public_model_studies(engine)
+            if (
+                report.get("execution_eligible") is not False
+                or report.get("live_unlocked") is not False
+                or report.get("empirical_acceptance") is not False
+                or report.get("inference_eligible") is not False
+                or report.get("dispatch") != "NOT_ATTEMPTED"
+                or any(
+                    "result" in item or "report" in item or "net_pnl" in item
+                    for item in report.get("studies") or []
+                )
+            ):
+                raise HTTPException(503, "Model studies cannot unlock inference")
+            return report
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(503, "Model studies unavailable") from None
+
     @router.get("/live-readiness", response_model=LiveReadiness)
     def live_readiness() -> LiveReadiness:
         try:
@@ -217,14 +240,20 @@ def create_research_router(engine: Engine, settings: Settings | None = None) -> 
     @router.get("/external-stack")
     def external_stack() -> dict[str, JsonValue]:
         report = _stack(settings, fetch=True)
-        if report.get("execution_eligible") is not False or report.get("live_unlocked") is not False:
+        if (
+            report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+        ):
             raise HTTPException(503, "External stack cannot unlock trading")
         return report
 
     @router.get("/socratic-gate")
     def socratic_gate() -> dict[str, JsonValue]:
         report = socratic_snapshot(ROOT / ".local/research/socratic-reviews")
-        if report.get("execution_eligible") is not False or report.get("live_unlocked") is not False:
+        if (
+            report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+        ):
             raise HTTPException(503, "Socratic gate unavailable")
         return report
 
@@ -236,7 +265,10 @@ def create_research_router(engine: Engine, settings: Settings | None = None) -> 
             dict(body.answers),
             now=datetime.now(UTC),
         )
-        if result.get("execution_eligible") is not False or result.get("live_unlocked") is not False:
+        if (
+            result.get("execution_eligible") is not False
+            or result.get("live_unlocked") is not False
+        ):
             raise HTTPException(503, "Socratic review cannot unlock trading")
         return result
 
@@ -498,7 +530,8 @@ def create_research_router(engine: Engine, settings: Settings | None = None) -> 
             or report.get("live_unlocked") is not False
             or report.get("empirical_acceptance") is not False
             or any(
-                item.get("rights_attestation") not in ("NOT_YET_RECORDED_FOR_THIS_SOURCE", "UNUSABLE")
+                item.get("rights_attestation")
+                not in ("NOT_YET_RECORDED_FOR_THIS_SOURCE", "UNUSABLE")
                 for item in report.get("files") or []
             )
         ):
@@ -597,7 +630,10 @@ def create_research_router(engine: Engine, settings: Settings | None = None) -> 
     @router.get("/intent-ledger")
     def intent_ledger() -> dict[str, JsonValue]:
         report = snapshot_ledger(engine)
-        if report.get("execution_eligible") is not False or report.get("live_unlocked") is not False:
+        if (
+            report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+        ):
             raise HTTPException(503, "Intent ledger cannot unlock trading")
         return report
 

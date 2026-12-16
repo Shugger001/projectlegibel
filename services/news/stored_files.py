@@ -29,8 +29,7 @@ def _classify(payload: object) -> dict[str, Any]:
     if isinstance(payload, list):
         rows = [item for item in payload if isinstance(item, dict)]
         ff_shaped = bool(
-            rows
-            and all("title" in item and ("country" in item or "date" in item) for item in rows)
+            rows and all("title" in item and ("country" in item or "date" in item) for item in rows)
         )
         return {
             "layout": "UNAUTHORIZED_LAYOUT" if ff_shaped else "LIST_UNUSABLE",
