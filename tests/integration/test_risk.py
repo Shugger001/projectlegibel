@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from apps.api import models as m
 from services.risk_engine.service import PersistentRiskManager, RiskStateUnavailable, engage_stop
+from tests.interpreter import PYTHON
 from tests.risk_helpers import inputs
 
 
@@ -352,7 +353,7 @@ def test_emergency_cli_persists_stop(risk_environment: Any) -> None:
     engine, url, _ = risk_environment
     result = subprocess.run(
         [
-            ".venv/bin/python",
+            PYTHON,
             "scripts/risk_control.py",
             "engage",
             "--reason",

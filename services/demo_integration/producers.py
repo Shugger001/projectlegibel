@@ -33,11 +33,14 @@ def observe_broker(
     if inventory_journal is not None:
         report = inventory_status(inventory_journal, now)
         current = report["state"] == "EVIDENCE_AVAILABLE"
-        return _locked(
+        locked = _locked(
             CURRENT if current else STALE,
             source="windows_inventory_journal",
             observation=str(report["state"]),
         )
+        locked["last_received_at"] = report.get("received_at")
+        locked["reconciliation"] = "UNVERIFIED"
+        return locked
     if inventory is not None:
         age = now - inventory.captured_at
         current = timedelta(0) <= age <= timedelta(seconds=45)

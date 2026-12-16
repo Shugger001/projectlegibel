@@ -25,6 +25,7 @@ def test_missing_and_historical_inventory_are_not_current():
     assert missing["status"] == "STALE_OR_UNAVAILABLE"
     assert missing["execution_eligible"] is False
     assert missing["live_unlocked"] is False
+    assert "last_received_at" not in missing or missing.get("last_received_at") is None
     historical = observe_broker(now=NOW, inventory=inventory(captured_at=NOW - timedelta(hours=1)))
     assert historical["status"] == "STALE_OR_UNAVAILABLE"
     assert historical["observation"] == "STALE_OR_HISTORICAL"

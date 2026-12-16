@@ -14,6 +14,8 @@ type Producer = {
   status: string;
   source: string;
   observation: string;
+  last_received_at?: string | null;
+  reconciliation?: "UNVERIFIED";
   execution_eligible: false;
   live_unlocked: false;
 };
@@ -31,7 +33,12 @@ function parseProducer(value: unknown): Producer {
     typeof data.source !== "string" ||
     typeof data.observation !== "string" ||
     data.execution_eligible !== false ||
-    data.live_unlocked !== false
+    data.live_unlocked !== false ||
+    (data.reconciliation !== undefined &&
+      data.reconciliation !== "UNVERIFIED") ||
+    (data.last_received_at !== undefined &&
+      data.last_received_at !== null &&
+      typeof data.last_received_at !== "string")
   )
     throw Error("Invalid observation-producers response");
   return data as Producer;

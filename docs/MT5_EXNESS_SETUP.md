@@ -1,5 +1,11 @@
 # Phase 9: Windows MT5 bridge — initial read-only foundation
 
+## Recorded states
+
+- **Initial implementation (Phase 9 text below):** software foundation only. No terminal, Exness account, or Mac-to-VM transport was connected in that increment.
+- **Later verified state:** a Windows Tailscale sender and Mac receiver have delivered authenticated demo telemetry. That is observation, not dispatch, reconciliation approval, or live unlock.
+- **Current operational state (16 December 2026):** the receiver and inspectors exist. Telemetry is **not** treated as current unless a journal receipt is inside the 45-second window. Last Windows posts in this environment were stale (November 2026). Restart the sender on Windows to refresh observations. Reconciliation remains UNVERIFIED. Trading remains locked.
+
 Implemented: a Windows-side read-only adapter, portable demo-observation schema, signed observation envelopes and a persistent replay journal. No Windows terminal, Exness account or Mac-to-VM transport is connected or verified. No order-submission method or executable order message exists in this increment. Trading remains locked.
 
 ## Platform and package boundary
@@ -372,3 +378,22 @@ Transfer the resulting ZIP privately to the Mac, then inspect it without importi
 A successful review checks authentication, hashes, identity, bounds and candle structure.
 It grants no data rights, strategy validation, backtest acceptance or trading approval.
 SDK reference: https://www.mql5.com/en/docs/python_metatrader5/mt5copyratesrange_py
+
+## Windows PowerShell — observation sender (16 December 2026)
+
+Observation only. Do not arm dispatch. Do not send orders.
+
+1. Start the trusted MT5 terminal and confirm the expected **demo** login, server, and company.
+2. Confirm Tailscale: `tailscale status` shows the Mac receiver peer.
+3. Activate the existing Windows x64 virtual environment used for this bridge.
+4. Confirm the private profile and pairing files still match that demo identity.
+5. Start the sender (paths are yours; keep them off Git):
+
+```powershell
+python windows\mt5_execution_bridge\send.py --profile PRIVATE_PROFILE.json --pairing PRIVATE_PAIRING.json
+```
+
+6. Look for `Delivered: FRESH_OBSERVATION` or an explicit stale/unavailable reason. Failed delivery is not a fresh quote.
+7. On the Mac, `GET /api/research/observation-producers` must show inventory last-received time separately from CURRENT. Stale receipts stay stale.
+8. Confirm `GET /api/bridge/inventory` is evidence-available only while the 45-second window holds.
+9. Stop the sender with Ctrl+C. Do not interpret a stopped sender as a current observation.

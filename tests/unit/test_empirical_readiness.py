@@ -25,3 +25,16 @@ def test_present_markers_are_review_ready_not_accepted(tmp_path):
     assert report["status"] == "READY_FOR_HUMAN_REVIEW"
     assert report["empirical_acceptance"] is False
     assert report["execution_eligible"] is False
+
+
+def test_self_declared_acceptance_stays_blocked(tmp_path):
+    (tmp_path / "licensed_bid_ask_history.intake.json").write_text(
+        '{"review_state":"ACCEPTED","source":"TEST_ONLY"}'
+    )
+    report = from_evidence_dir(tmp_path)
+    assert report["empirical_acceptance"] is False
+    assert report["requirements"]["licensed_bid_ask_history"] == "UNVERIFIED"
+    intake = next(
+        item for item in report["intake"] if item["requirement"] == "licensed_bid_ask_history"
+    )
+    assert intake["deficiencies"] == ["SELF_DECLARED_ACCEPTANCE_REFUSED"]

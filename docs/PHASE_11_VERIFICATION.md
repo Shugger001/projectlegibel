@@ -48,7 +48,9 @@ The overview Backtest Results card no longer displays hardcoded November simulat
 
 `GET /api/research/model-studies` lists reserved, evaluated, and failed offline studies without report bodies or P&L. Evaluated remains DRAFT. Inference stays blocked. The leftover November replay TypeScript module was removed so overview cannot display hardcoded P&L.
 
-GitHub Actions workflow `.github/workflows/software.yml` runs unit tests, ruff, mypy, and the dashboard build. It does not run PostgreSQL integration tests and does not constitute empirical acceptance.
+GitHub Actions workflow `.github/workflows/software.yml` is split into independent jobs: tracked-secret scan, Python lint, unit tests, PostgreSQL integration tests, and frontend checks. A unit-test failure no longer skips the dashboard job.
+
+The 16 December 2026 run `49701376214` failed because `tests/unit/test_market_data.py` spawned `.venv/bin/python`, which does not exist on GitHub-hosted runners. CLI tests now use the active interpreter (`sys.executable`). That run is not a later green Actions result.
 
 ### Completion tracks (software vs evidence)
 

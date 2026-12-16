@@ -61,6 +61,9 @@ export function ObservationProducersPanel({
             <dd>
               {data.broker.status.replaceAll("_", " ")} ·{" "}
               {data.broker.observation.replaceAll("_", " ")}
+              {data.broker.last_received_at
+                ? ` · last received ${new Date(data.broker.last_received_at).toLocaleString()}`
+                : " · last received unavailable"}
             </dd>
           </div>
           <div>

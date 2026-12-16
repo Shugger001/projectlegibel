@@ -41,6 +41,7 @@ def test_operator_skip_is_not_a_completed_holdout(tmp_path):
     assert report["empirical_acceptance"] is False
     assert report["backtest_eligible"] is False
     assert report["execution_eligible"] is False
+    assert report["completeness"] != "ACCEPTED"
 
 
 def test_present_files_are_not_session_complete_or_accepted(tmp_path):

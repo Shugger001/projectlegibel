@@ -58,3 +58,5 @@ Optional installs (not required for tests):
 | reviewed_holdout_results | Independent review of an accepted holdout, not conditional files | Human review after licensed inputs exist | Conditional replay P&L in leftover TypeScript |
 
 Place files under `.local/research/` using the existing inspectors (`zip-intakes`, `historical-contracts`, `calendar-files`, `holdout-protocols`). Do not paste account passwords. Do not ask this application to scrape a broker login.
+
+Optional sidecar `.local/research/empirical-evidence/<item>.intake.json` may record source, coverage interval, rights attestation, and reviewer. `review_state: ACCEPTED` in that file is refused (`SELF_DECLARED_ACCEPTANCE_REFUSED`) and stays unverified. Markers and sidecars never set `empirical_acceptance`.

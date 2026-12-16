@@ -13,6 +13,7 @@ from apps.api import models as m
 from apps.api.config import Settings
 from apps.api.dashboard import RESOURCES, VIEWS
 from apps.api.main import create_app
+from tests.interpreter import ALEMBIC
 
 
 def client_for(engine: Engine, url: str) -> TestClient:
@@ -367,20 +368,20 @@ def test_domain_migration_roundtrip_preserves_foundation(database: tuple[Engine,
         session.add(m.SystemEvent(code="MIGRATION_TEST", message=token))
         session.commit()
     try:
-        subprocess.run([".venv/bin/alembic", "downgrade", "0001_foundation"], env=env, check=True)
+        subprocess.run([*ALEMBIC, "downgrade", "0001_foundation"], env=env, check=True)
         with client_for(engine, url) as client:
             assert client.get("/health/ready").status_code == 503
             result = client.get("/api/views/overview")
             assert result.status_code == 503
             assert "Stored data unavailable" in result.text
-        subprocess.run([".venv/bin/alembic", "upgrade", "head"], env=env, check=True)
-        subprocess.run([".venv/bin/alembic", "check"], env=env, check=True)
+        subprocess.run([*ALEMBIC, "upgrade", "head"], env=env, check=True)
+        subprocess.run([*ALEMBIC, "check"], env=env, check=True)
         with Session(engine) as session:
             assert session.scalar(select(m.SystemEvent.id).where(m.SystemEvent.message == token))
         with client_for(engine, url) as client:
             assert client.get("/health/ready").status_code == 200
     finally:
-        subprocess.run([".venv/bin/alembic", "upgrade", "head"], env=env, check=True)
+        subprocess.run([*ALEMBIC, "upgrade", "head"], env=env, check=True)
         with Session(engine) as session:
             session.execute(delete(m.SystemEvent).where(m.SystemEvent.message == token))
             session.commit()

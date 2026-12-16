@@ -7,6 +7,7 @@ from sqlalchemy import create_engine, text
 
 from apps.api.config import Settings
 from apps.api.main import create_app
+from tests.interpreter import ALEMBIC
 
 
 @pytest.mark.integration
@@ -20,7 +21,7 @@ def test_migration_persistence_and_readiness() -> None:
     parsed = make_url(url)
     assert parsed.database == "legibel_test" and parsed.username == "legibel_test"
     env = {**os.environ, "DATABASE_URL": url}
-    subprocess.run([".venv/bin/alembic", "upgrade", "head"], env=env, check=True)
+    subprocess.run([*ALEMBIC, "upgrade", "head"], env=env, check=True)
     engine = create_engine(url)
     try:
         with engine.begin() as conn:
@@ -40,7 +41,7 @@ def test_migration_persistence_and_readiness() -> None:
             assert result.status_code == 200
             assert result.json()["database"] == "connected"
             assert result.json()["trading_eligible"] is False
-        subprocess.run([".venv/bin/alembic", "check"], env=env, check=True)
+        subprocess.run([*ALEMBIC, "check"], env=env, check=True)
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM system_events WHERE code='TEST'"))

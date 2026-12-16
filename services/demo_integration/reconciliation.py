@@ -63,11 +63,25 @@ def reconcile(
             codes.append("INVENTORY_HAS_UNEXPORTED_DEALS")
 
     lineage = "ROUND_TRIP_MATCHED" if matched and not incomplete else "UNMATCHED"
+    findings: list[str] = []
+    if matched:
+        findings.append("MATCHED_POSITION")
+    if incomplete:
+        findings.append("UNRESOLVED_OUTCOME")
+    if "UNBOUND_BROKER_ACTIVITY" in codes:
+        findings.append("EXTRA_BROKER_ACTIVITY")
+    if "INVENTORY_DEAL_GAP" in codes:
+        findings.append("MISSING_DEAL")
+    if "INVENTORY_UNAVAILABLE" in codes:
+        findings.append("MISSING_CONTEMPORANEOUS_QUOTE")
+    if "STANDALONE_EXPORT_UNBOUND" in codes:
+        findings.append("UNBOUND_POSITION")
     return {
         "lineage": lineage,
         "reconciliation": "UNVERIFIED",
         "execution_eligible": False,
         "reason_codes": tuple(codes),
+        "findings": tuple(findings),
         "matched_positions": matched,
         "incomplete_positions": incomplete,
         "inventory": inventory_state,

@@ -99,6 +99,8 @@ def test_unbound_export_stays_unverified():
     assert report["lineage"] == "ROUND_TRIP_MATCHED"
     assert report["reconciliation"] == "UNVERIFIED"
     assert "STANDALONE_EXPORT_UNBOUND" in report["reason_codes"]
+    assert "UNBOUND_POSITION" in report["findings"]
+    assert report["reconciliation"] == "UNVERIFIED"
     assert report["execution_eligible"] is False
 
 

@@ -12,6 +12,7 @@ function label(key: string): string {
 function stateCopy(value: string): string {
   if (value === "PRESENT_UNREVIEWED") return "Owner marker — not accepted";
   if (value === "UNVERIFIED") return "Unverified";
+  if (value === "REJECTED") return "Rejected — not accepted";
   return "Missing";
 }
 

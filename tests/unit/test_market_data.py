@@ -9,6 +9,7 @@ from services.market_data.providers import MAX_FILE_BYTES, CSVProvider
 from services.market_data.schemas import Manifest, Tick
 from services.market_data.store import load_manifest
 from services.market_data.validation import quote_restrictions, validate
+from tests.interpreter import PYTHON
 from tests.market_helpers import NOW, START, candles, csv_bytes, manifest, ticks
 
 
@@ -278,7 +279,7 @@ def test_cli_offline_validation_does_not_require_database(tmp_path: Path) -> Non
     manifest_path.write_text(manifest().model_dump_json())
     result = subprocess.run(
         [
-            ".venv/bin/python",
+            PYTHON,
             "scripts/import_market_data.py",
             "--csv",
             str(csv_path),
@@ -297,7 +298,7 @@ def test_cli_offline_validation_does_not_require_database(tmp_path: Path) -> Non
     csv_path.write_bytes(csv_bytes(candles()[::2]))
     result = subprocess.run(
         [
-            ".venv/bin/python",
+            PYTHON,
             "scripts/import_market_data.py",
             "--csv",
             str(csv_path),

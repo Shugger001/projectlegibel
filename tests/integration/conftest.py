@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from apps.api import models as m
 from services.market_data import store
 from services.market_data.schemas import Manifest
+from tests.interpreter import ALEMBIC
 from tests.market_helpers import NOW
 
 
@@ -22,7 +23,7 @@ def database() -> Iterator[tuple[Engine, str]]:
     parsed = make_url(url)
     assert parsed.database == "legibel_test" and parsed.username == "legibel_test"
     subprocess.run(
-        [".venv/bin/alembic", "upgrade", "head"],
+        [*ALEMBIC, "upgrade", "head"],
         env={**os.environ, "DATABASE_URL": url},
         check=True,
     )

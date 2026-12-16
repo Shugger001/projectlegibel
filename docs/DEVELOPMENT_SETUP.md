@@ -11,7 +11,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
 npm --prefix apps/dashboard ci
 .venv/bin/python scripts/database.py
-.venv/bin/alembic upgrade head
+.venv/bin/python -m alembic upgrade head
 .venv/bin/python scripts/verify.py
 ```
 
@@ -72,7 +72,7 @@ Direct Python dependencies are pinned in `pyproject.toml`; the complete tested e
 
 ## After a schema update
 
-Stop the API terminal, run `.venv/bin/alembic upgrade head`, then restart the API using the factory command above. The current risk implementation requires revision `0005_risk`; an older schema intentionally fails readiness and data reads. Never run migration downgrade commands against development or future real trading data to test rollback; migration rollback tests use only the isolated test database.
+Stop the API terminal, run `.venv/bin/python -m alembic upgrade head`, then restart the API using the factory command above. The current risk implementation requires revision `0005_risk`; an older schema intentionally fails readiness and data reads. Never run migration downgrade commands against development or future real trading data to test rollback; migration rollback tests use only the isolated test database.
 
 ## Historical data
 

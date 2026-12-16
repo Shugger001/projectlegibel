@@ -3,25 +3,98 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: software-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  checks:
+  secrets:
+    name: tracked-secrets
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - name: Refuse tracked environment secrets
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|\.pem$|credentials\.json$'; then
+            echo "Private environment files must not be tracked" >&2
+            exit 1
+          fi
+  python-lint:
+    name: python-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: actions/setup-python@f677139bbe7f9c59b41e40162b753c062f5d49a3 # v5.2.0
         with:
           python-version: "3.13"
-      - uses: actions/setup-node@v4
+      - run: python -m pip install -r requirements.lock
+      - run: python -m pip check
+      - run: python -m ruff check apps packages services windows database scripts tests
+      - run: python -m ruff format --check apps packages services windows database scripts tests
+      - run: python -m mypy apps/api packages services windows
+  python-unit:
+    name: python-unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: actions/setup-python@f677139bbe7f9c59b41e40162b753c062f5d49a3 # v5.2.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.lock
+      - run: python -m pytest tests/unit -q
+  python-integration:
+    name: python-integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://legibel_test:ci@127.0.0.1:5432/legibel_test
+      DATABASE_URL: postgresql+psycopg://legibel_test:ci@127.0.0.1:5432/legibel_test
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: actions/setup-python@f677139bbe7f9c59b41e40162b753c062f5d49a3 # v5.2.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.lock
+      - name: Create isolated test role
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect(
+              "postgresql://postgres:postgres@127.0.0.1:5432/postgres",
+              autocommit=True,
+          ) as connection:
+              connection.execute("CREATE USER legibel_test WITH LOGIN PASSWORD 'ci'")
+              connection.execute("CREATE DATABASE legibel_test OWNER legibel_test")
+          PY
+      - run: python -m alembic upgrade head
+      - run: python -m alembic check
+      - run: python -m pytest tests/integration -q
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: apps/dashboard/package-lock.json
-      - run: python -m pip install -r requirements.lock
-      - run: python -m ruff check apps packages services windows database scripts tests
-      - run: python -m ruff format --check apps packages services windows database scripts tests
-      - run: python -m mypy apps/api packages services windows
-      - run: python -m pytest tests/unit -q
       - run: npm --prefix apps/dashboard ci
+      - run: npm --prefix apps/dashboard run format:check
       - run: npm --prefix apps/dashboard test
       - run: npm --prefix apps/dashboard run typecheck
       - run: npm --prefix apps/dashboard run build
