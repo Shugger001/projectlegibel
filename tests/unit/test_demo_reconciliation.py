@@ -122,6 +122,8 @@ def test_journal_and_inventory_tickets_do_not_approve_reconciliation():
     assert "JOURNAL_BOUND" in report["reason_codes"]
     assert "JOURNAL_IDS_PRESENT" not in report["reason_codes"]
     assert "INVENTORY_TICKETS_PRESENT" in report["reason_codes"]
+    assert "MATCHED_DEAL" in report["findings"]
+    assert "MATCHED_ORDER" in report["findings"]
     assert report["reconciliation"] == "UNVERIFIED"
     assert report["execution_eligible"] is False
 

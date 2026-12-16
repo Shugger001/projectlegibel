@@ -38,3 +38,5 @@ def test_self_declared_acceptance_stays_blocked(tmp_path):
         item for item in report["intake"] if item["requirement"] == "licensed_bid_ask_history"
     )
     assert intake["deficiencies"] == ["SELF_DECLARED_ACCEPTANCE_REFUSED"]
+    assert report["acquisition"][0]["requirement"] == "licensed_bid_ask_history"
+    assert report["acquisition"][0]["blocker"]

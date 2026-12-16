@@ -59,4 +59,6 @@ Optional installs (not required for tests):
 
 Place files under `.local/research/` using the existing inspectors (`zip-intakes`, `historical-contracts`, `calendar-files`, `holdout-protocols`). Do not paste account passwords. Do not ask this application to scrape a broker login.
 
+`GET /api/research/operator-readiness` lists software, Windows telemetry, market data, licensing, costs, calendar, holdout, reconciliation, empirical acceptance, and the live lock as labels with the next operator action. It is not a percentage complete. `GET /api/research/market-data-quality` restates that mid-price cannot replace bid/ask. `GET /api/research/holdout-plan` keeps November 15–20 skipped and requires a new frozen plan plus licensed inputs.
+
 Optional sidecar `.local/research/empirical-evidence/<item>.intake.json` may record source, coverage interval, rights attestation, and reviewer. `review_state: ACCEPTED` in that file is refused (`SELF_DECLARED_ACCEPTANCE_REFUSED`) and stays unverified. Markers and sidecars never set `empirical_acceptance`.

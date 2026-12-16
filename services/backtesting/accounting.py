@@ -130,7 +130,26 @@ class Performance:
     maximum_closed_equity_drawdown: Decimal
     ending_balance: Decimal
     account_currency: str
+    sharpe_ratio: Decimal | None = None
+    sortino_ratio: Decimal | None = None
+    average_win: Decimal | None = None
+    average_loss: Decimal | None = None
+    consecutive_losses: int = 0
+    exposure: Decimal | None = None
+    trade_frequency: Decimal | None = None
     execution_eligible: Literal[False] = False
+
+
+def _sample_stdev(values: tuple[Decimal, ...]) -> Decimal | None:
+    if len(values) < 2:
+        return None
+    mean = sum(values, ZERO) / Decimal(len(values))
+    variance = sum(((value - mean) * (value - mean) for value in values), ZERO) / Decimal(
+        len(values) - 1
+    )
+    if variance <= 0:
+        return None
+    return variance.sqrt()
 
 
 def summarize(
@@ -141,7 +160,12 @@ def summarize(
     balance = peak = initial_balance
     drawdown = profit = loss = commission = ZERO
     winners = 0
+    losses = 0
+    streak = 0
+    longest_loss = 0
     previous_close: datetime | None = None
+    nets: list[Decimal] = []
+    held = ZERO
     for trade in trades:
         if trade.account_currency != account_currency:
             raise ValueError("Cannot combine different account currencies")
@@ -152,20 +176,41 @@ def summarize(
         peak = max(peak, balance)
         drawdown = max(drawdown, (peak - balance) / peak)
         commission += trade.commission
+        nets.append(trade.net_profit)
+        held += Decimal(str((trade.closed_at - trade.opened_at).total_seconds()))
         if trade.net_profit > 0:
             profit += trade.net_profit
             winners += 1
+            streak = 0
         elif trade.net_profit < 0:
             loss -= trade.net_profit
+            losses += 1
+            streak += 1
+            longest_loss = max(longest_loss, streak)
+        else:
+            streak = 0
     count = len(trades)
+    mean = (balance - initial_balance) / count if count else None
+    stdev = _sample_stdev(tuple(nets))
+    downside = _sample_stdev(tuple(value for value in nets if value < 0))
+    elapsed = ZERO
+    if trades:
+        elapsed = Decimal(str((trades[-1].closed_at - trades[0].opened_at).total_seconds()))
     return Performance(
         count,
         balance - initial_balance,
         commission,
         Decimal(winners) / count if count else None,
-        (balance - initial_balance) / count if count else None,
+        mean,
         profit / loss if loss else None,
         drawdown,
         balance,
         account_currency,
+        None if mean is None or stdev is None else mean / stdev,
+        None if mean is None or downside is None else mean / downside,
+        profit / winners if winners else None,
+        loss / losses if losses else None,
+        longest_loss,
+        None if elapsed <= 0 else held / elapsed,
+        None if elapsed <= 0 else Decimal(count) / (elapsed / Decimal("86400")),
     )

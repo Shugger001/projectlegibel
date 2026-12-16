@@ -66,12 +66,32 @@ def reconcile(
     findings: list[str] = []
     if matched:
         findings.append("MATCHED_POSITION")
+        if inventory is not None and not inventory.positions:
+            findings.append("CLOSED_POSITION")
     if incomplete:
         findings.append("UNRESOLVED_OUTCOME")
+        findings.append("AMBIGUOUS_SUBMISSION")
     if "UNBOUND_BROKER_ACTIVITY" in codes:
         findings.append("EXTRA_BROKER_ACTIVITY")
     if "INVENTORY_DEAL_GAP" in codes:
         findings.append("MISSING_DEAL")
+    if "INVENTORY_TICKETS_PRESENT" in codes:
+        findings.append("MATCHED_DEAL")
+    if inventory is not None:
+        known_orders = {
+            item.ticket for item in (*inventory.active_orders, *inventory.history_orders)
+        }
+        export_orders = {item.ticket for item in export.orders}
+        if export_orders & known_orders:
+            findings.append("MATCHED_ORDER")
+        if export_orders - known_orders:
+            findings.append("MISSING_ORDER")
+        partial = any(
+            item.volume_current > 0 and item.volume_current < item.volume_initial
+            for item in (*inventory.active_orders, *inventory.history_orders, *export.orders)
+        )
+        if partial:
+            findings.append("PARTIAL_FILL")
     if "INVENTORY_UNAVAILABLE" in codes:
         findings.append("MISSING_CONTEMPORANEOUS_QUOTE")
     if "STANDALONE_EXPORT_UNBOUND" in codes:

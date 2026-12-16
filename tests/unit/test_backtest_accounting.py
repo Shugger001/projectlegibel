@@ -54,6 +54,10 @@ def test_metrics_use_net_results_and_report_closed_equity_drawdown():
     assert report.win_rate == D(".5") and report.expectancy == D("-.6")
     assert report.profit_factor == D("4.4") / D("5.6")
     assert report.maximum_closed_equity_drawdown == D("5.6") / D("104.4")
+    assert report.consecutive_losses == 1
+    assert report.average_win == D("4.4")
+    assert report.average_loss == D("5.6")
+    assert report.execution_eligible is False
 
 
 def test_empty_and_no_losses_do_not_invent_profit_factor():

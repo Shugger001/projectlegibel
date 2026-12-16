@@ -153,6 +153,28 @@ def test_live_readiness_endpoint_cannot_unlock_trading(database):
         assert stack.json()["live_unlocked"] is False
         assert stack.json()["execution_eligible"] is False
         assert stack.json()["libraries"]["alpaca"]["orders"] == "REFUSED"
+        operator = client.get("/api/research/operator-readiness")
+        assert operator.status_code == 200
+        assert operator.json()["status"] == "OPERATOR_READINESS"
+        assert operator.json()["live_unlocked"] is False
+        assert operator.json()["empirical_acceptance"] is False
+        assert operator.json()["session"]["sender_started"] is False
+        assert operator.json()["session"]["observation_current"] is False
+        preflight = client.get("/api/research/observation-preflight")
+        assert preflight.status_code == 200
+        assert preflight.json()["sender_started"] is False
+        assert preflight.json()["observation_current"] is False
+        session = client.get("/api/research/observation-session")
+        assert session.status_code == 200
+        assert session.json()["observation_current"] is False
+        quality = client.get("/api/research/market-data-quality")
+        assert quality.status_code == 200
+        assert quality.json()["mid_price_substitution"] == "FORBIDDEN"
+        assert quality.json()["empirical_acceptance"] is False
+        plan = client.get("/api/research/holdout-plan")
+        assert plan.status_code == 200
+        assert plan.json()["status"] == "NO_VALID_HOLDOUT"
+        assert plan.json()["empirical_acceptance"] is False
         studies = client.get("/api/research/model-studies")
         assert studies.status_code == 200
         assert studies.json()["execution_eligible"] is False

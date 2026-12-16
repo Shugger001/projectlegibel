@@ -12,7 +12,9 @@ A five-question socratic research grill is implemented in the API, CLI, and stra
 
 OpenBB and GS Quant are probed if installed. Local agent skills live in `configs/agent_skills`. Alpaca is wired as paper observation plus an MCP that refuses every order. Live Alpaca mode is refused. None of these adapters are empirical acceptance or dispatch permission. `GET /api/research/external-stack` is shown on the strategy laboratory and settings. Adapters cannot dispatch.
 
-The empirical-acceptance checklist is exposed on the strategy laboratory and as `GET /api/research/empirical-readiness`. Missing licensed items stay missing. Owner `.present` markers, if any, remain `PRESENT_UNREVIEWED` and cannot set `empirical_acceptance`.
+The empirical-acceptance checklist is exposed on the strategy laboratory and as `GET /api/research/empirical-readiness`. Missing licensed items stay missing. Owner `.present` markers, if any, remain `PRESENT_UNREVIEWED` and cannot set `empirical_acceptance`. Acquisition plans for the eight canonical identifiers are attached; they do not create a second evidence system.
+
+Sprint 13 adds read-only `GET /api/research/observation-preflight`, `observation-session`, `operator-readiness`, `market-data-quality`, and `holdout-plan`. Preflight does not start the Windows sender. A session report is journal-backed and is not current unless telemetry is `FRESH_OBSERVATION` and inventory is `EVIDENCE_AVAILABLE` inside their freshness windows. Operator readiness uses explicit labels, not fake percentages. Mid-price substitution remains forbidden. The November 15–20 skip remains `OPERATOR_SKIPPED` and cannot become an accepted holdout.
 
 `GET /api/research/broker-exports` inspects stored authenticated raw history ZIPs. Review is not import, licensed rights, or a backtest.
 

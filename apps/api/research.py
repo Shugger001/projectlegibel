@@ -24,8 +24,10 @@ from services.market_data.conditional_replays import public_replays
 from services.market_data.evidence_needed import public_needed
 from services.market_data.historical_contracts import public_contracts
 from services.market_data.holdout_archives import public_holdout
+from services.market_data.holdout_plan import inspect as inspect_holdout_plan
 from services.market_data.holdout_protocols import public_protocols
 from services.market_data.holdout_results import public_results
+from services.market_data.quality_report import public_quality
 from services.market_data.quote_audits import public_audits
 from services.market_data.replay_preflight import public_preflight
 from services.market_data.replay_scripts import public_scripts
@@ -34,11 +36,14 @@ from services.market_data.session_selection import public_sessions
 from services.market_data.tick_review import public_diagnostics
 from services.market_data.vendor_imports import public_imports
 from services.market_data.zip_intakes import public_intakes
+from services.mt5_bridge.observation_preflight import inspect as inspect_observation_preflight
+from services.mt5_bridge.observation_session import inspect as inspect_observation_session
 from services.mt5_bridge.research_exports import public_exports
 from services.news.stored_files import inspect_folders
 from services.research.empirical_readiness import from_evidence_dir
 from services.research.external_stack import probe_all
 from services.research.live_readiness import assess as live_readiness_assess
+from services.research.operator_readiness import assess as operator_readiness_assess
 from services.research.socratic_gate import questions as socratic_questions
 from services.research.socratic_gate import record as record_socratic
 from services.research.socratic_gate import snapshot as socratic_snapshot
@@ -301,6 +306,80 @@ def create_research_router(engine: Engine, settings: Settings | None = None) -> 
             or report.get("live_unlocked") is not False
         ):
             raise HTTPException(503, "Empirical checklist cannot unlock trading")
+        return report
+
+    @router.get("/observation-preflight")
+    def observation_preflight() -> dict[str, JsonValue]:
+        report = inspect_observation_preflight(
+            now=datetime.now(UTC),
+            pairing=ROOT / ".local/bridge/pairing.json",
+            telemetry_journal=ROOT / ".local/bridge/telemetry.sqlite",
+            inventory_journal=ROOT / ".local/bridge/inventory.sqlite",
+        )
+        if (
+            report.get("sender_started") is not False
+            or report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+            or report.get("empirical_acceptance") is not False
+        ):
+            raise HTTPException(503, "Observation preflight cannot start a sender")
+        return report
+
+    @router.get("/observation-session")
+    def observation_session() -> dict[str, JsonValue]:
+        report = inspect_observation_session(
+            now=datetime.now(UTC),
+            telemetry_journal=ROOT / ".local/bridge/telemetry.sqlite",
+            inventory_journal=ROOT / ".local/bridge/inventory.sqlite",
+        )
+        if (
+            report.get("sender_started") is not False
+            or report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+            or report.get("empirical_acceptance") is not False
+        ):
+            raise HTTPException(503, "Observation session cannot invent a live sender")
+        return report
+
+    @router.get("/operator-readiness")
+    def operator_readiness() -> dict[str, JsonValue]:
+        report = operator_readiness_assess(now=datetime.now(UTC), root=ROOT)
+        if (
+            report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+            or report.get("empirical_acceptance") is not False
+            or report.get("command_channel_armed") is not False
+        ):
+            raise HTTPException(503, "Operator readiness cannot unlock trading")
+        return report
+
+    @router.get("/market-data-quality")
+    def market_data_quality() -> dict[str, JsonValue]:
+        report = public_quality(ROOT / ".local/research/exness-ticks")
+        if (
+            report.get("mid_price_substitution") != "FORBIDDEN"
+            or report.get("backtest_eligible") is not False
+            or report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+            or report.get("empirical_acceptance") is not False
+        ):
+            raise HTTPException(503, "Market-data quality cannot accept a dataset")
+        return report
+
+    @router.get("/holdout-plan")
+    def holdout_plan() -> dict[str, JsonValue]:
+        report = inspect_holdout_plan(
+            folder=ROOT / ".local/research/exness-ticks",
+            protocol=ROOT / "configs/research/november-15-20-2026-holdout-archives.json",
+        )
+        if (
+            report.get("empirical_acceptance") is not False
+            or report.get("backtest_eligible") is not False
+            or report.get("execution_eligible") is not False
+            or report.get("live_unlocked") is not False
+            or report.get("status") == "ACCEPTED"
+        ):
+            raise HTTPException(503, "Holdout plan cannot accept skipped archives")
         return report
 
     @router.get("/holdout-protocols")

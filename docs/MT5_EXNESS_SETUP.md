@@ -52,6 +52,23 @@ Messages live at most ten seconds and their capture must be within two seconds o
 
 HMAC provides integrity/authentication, not encryption or independent proof that the sender ran a genuine SDK. No listener or public endpoint was opened. A future transport must use a restricted host-only/private network and a reviewed confidential channel where required. Order messages and LIVE modes are rejected by this observation schema. An observation signature is never a risk approval or proof of a broker fill.
 
+## Sprint 13 observation preflight (read-only)
+
+On macOS, inspect journals and Tailscale without starting a sender:
+
+```text
+.venv/bin/python scripts/observation_preflight.py
+.venv/bin/python scripts/observation_session.py
+```
+
+On Windows, after copying the private profile and pairing, run the sender preflight. It does not call `send.py` and does not print secrets:
+
+```text
+python -m windows.mt5_execution_bridge.preflight --profile PRIVATE_PROFILE_JSON --pairing PRIVATE_PAIRING_JSON
+```
+
+This sprint does not authorize starting the sender from a remote session. After you start it locally on Windows, `GET /api/research/observation-session` reports actual receipt counts and timestamps. Telemetry freshness (15s) and inventory freshness (45s) stay independent. Stale journals remain `DISCONNECTED` / `STALE`. Preflight success is not a current observation.
+
 ## Remaining Phase 9 requirements
 
 Windows/Exness demo identity, authenticated private transport, Mac observation ingestion and basic source freshness/health have since been verified. Complete position/order/deal reconciliation, approved-command authorization, persistent execution lifecycle/idempotency, broker order validation and demo order responses remain unfinished. Ambiguous execution outcomes must eventually reconcile against actual broker state before retry; this initial read-only protocol does not claim to implement execution recovery. No live trading or automatic demo-to-live promotion is available.

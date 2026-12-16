@@ -26,6 +26,7 @@ import { ExternalStackPanel } from "./external-stack";
 import { SocraticGrill } from "./socratic-grill";
 import { IntentLedgerPanel } from "./intent-ledger";
 import { EmpiricalReadinessPanel } from "./empirical-readiness";
+import { OperatorReadinessPanel } from "./operator-readiness";
 import { FillQualityPanel } from "./fill-quality";
 import { DispatchFreezePanel } from "./dispatch-freeze";
 import { CalendarFilesPanel } from "./calendar-files";
@@ -272,6 +273,7 @@ function App() {
               <CommandChannelPanel refreshToken={revision} />
               <DispatchFreezePanel refreshToken={revision} />
               <HoldoutArchivesPanel refreshToken={revision} />
+              <OperatorReadinessPanel refreshToken={revision} />
               <LiveReadinessPanel refreshToken={revision} />
             </>
           )}
@@ -360,6 +362,7 @@ function App() {
           )}
           {page === "laboratory" && (
             <>
+              <OperatorReadinessPanel refreshToken={revision} />
               <SocraticGrill
                 refreshToken={revision}
                 onRecorded={() => setRevision((n) => n + 1)}
